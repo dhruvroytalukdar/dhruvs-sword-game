@@ -5,9 +5,9 @@ Read your opponent's attack direction, block or parry it, and punish with
 combos. The plan has four steps:
 
 1. **Offline combat prototype** (this version): full combat on one PC, split
-   screen for two players, a training arena.
+   screen for two players, a training arena, animated fighters.
 2. Online play with a friend on another network (netfox rollback netcode).
-3. Content: three fighters with real models and animations, two dressed arenas.
+3. Content: three distinct fighters and two dressed arenas.
 4. Menus, lobby, settings and a Windows release build.
 
 ## Running it
@@ -47,6 +47,9 @@ player gets one).
   guaranteed Riposte Flurry. A missed parry leaves you open.
 - **Guard break** beats someone who just blocks; press guard break within
   300 ms of being grabbed to counter. A landed one throws the opponent down.
+- **Seeing your opponent**: your own fighter is drawn see-through and the
+  opponent solid with a bright outline (blue for player 1, red for player 2),
+  so your body never hides their attack.
 - **Dodge** has 200 ms of invulnerability. **Feint** cancels a heavy to bait a
   parry. Everything costs **stamina**; at zero you are exhausted for 2 seconds.
 
@@ -70,13 +73,16 @@ block. All numbers live in `src/combat/move_library.gd` and
 src/
   autoload/    Settings, InputHub (device tracking), Sfx, Router (scene changes)
   combat/      Rules: enums, moves, combos, tuning, hit resolution
-  fighter/     Fighter simulation (fighter.gd), placeholder visuals, profiles
+  fighter/     Fighter simulation (fighter.gd), profiles, and its looks:
+               model (fighter_model.gd), animation (fighter_animator.gd,
+               pose_sampler.gd), guard arrows (fighter_visuals.gd)
   input/       Bindings and input sources: keyboard/mouse, gamepad, dummy AI
   match/       DuelMatch (rounds, hit stop), cameras, combat feedback
   arenas/      Castle courtyard and training yard scenes
   ui/          Main menu, HUD, pause, results, training panel
 data/fighters/ Fighter profiles (Knight, Ronin, Warlord, Training Dummy)
 assets/audio/  Generated sound effects
+assets/models/ KayKit character models, animations and swords (CC0)
 tests/         Automated combat tests
 tools/         generate_sfx.py (re-creates the sounds)
 ```
@@ -87,13 +93,22 @@ tools/         generate_sfx.py (re-creates the sounds)
   combat by one 60 Hz physics tick from a `FighterIntent` and never reads
   devices, timers or animations. That keeps it deterministic, which is what the
   rollback netcode in step 2 needs. `FighterVisuals` only reads that state.
+- **Animations follow the simulation.** `FighterAnimator` does not play clips
+  at their own speed: it computes each clip's time from the fighter's state
+  (for example windup progress), so the sword passes through the target on
+  the exact tick the hit is resolved. Swings from the right are the left
+  swings played backwards. Clips are mixed in three layers: walking legs,
+  guard arms, and whole-body actions.
+- **Each player's camera draws fighters differently** using render layers
+  (`ViewLayers`): your own see-through copy, the opponent's outlined copy.
 - **Input sources** turn a device into intents. A network source in step 2 is
   just another `InputSource`.
 - **Combat events** (`Fighter.combat_event`) drive sound, sparks, HUD, stats
   and training tasks, so new feedback never touches the rules.
 - **New moves or combos** are a few lines in `MoveLibrary`.
-- **Real models** (step 3) replace the placeholder body built in
-  `fighter_visuals.gd`; the simulation does not change.
+- **New fighters** are a profile in `data/fighters/`: any model with the
+  KayKit Adventurers skeleton works, plus which hand-held parts to keep and
+  an optional weapon.
 
 ## Tests
 
@@ -102,7 +117,15 @@ godot --headless --path . --script res://tests/run_tests.gd
 ```
 
 Covers hits, blocks, parries, guard breaks, dodges, stamina, death, every
-combo, and input buffering.
+combo, input buffering, and that every fighter's model builds and its
+animations line up with the simulation.
+
+## Credits
+
+Character models, animations and swords: [KayKit Adventurers Character
+Pack](https://kaylousberg.itch.io/kaykit-adventurers) by Kay Lousberg
+([kaylousberg.com](https://www.kaylousberg.com)), CC0. See
+`assets/models/kaykit/LICENSE.txt`.
 
 ## Sounds
 

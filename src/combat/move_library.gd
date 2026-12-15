@@ -115,6 +115,7 @@ static func _build_combos() -> void:
 	riposte.damage = 11
 	riposte.unblockable = true
 	riposte.hitstun_ms = 450
+	riposte.thrust = true
 	var riposte_combo := _add_combo(&"riposte_flurry_1", "Riposte Flurry", ["PARRY", "L"], riposte)
 	riposte_combo.ends_chain = false
 	_add_combo(&"riposte_flurry", "Riposte Flurry", ["PARRY", "L", "L"], riposte)
@@ -125,6 +126,7 @@ static func _build_combos() -> void:
 	lunge.damage = 12
 	lunge.reach = 2.6
 	lunge.lunge_distance = 1.6
+	lunge.thrust = true
 	_add_combo(&"lunge_slash", "Lunge Slash", ["DODGE_F", "L"], lunge)
 
 	# Guard break, throw, heavy: the thrown opponent cannot block in time.

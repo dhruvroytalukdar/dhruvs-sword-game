@@ -1,15 +1,20 @@
-[gd_resource type="Resource" script_class="FighterProfile" format=3]
+[gd_resource type="Resource" script_class="FighterProfile" load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://src/fighter/fighter_profile.gd" id="1_profile"]
+[ext_resource type="PackedScene" path="res://assets/models/kaykit/Barbarian.glb" id="2_model"]
+[ext_resource type="PackedScene" path="res://assets/models/kaykit/weapons/sword_2handed.gltf" id="3_weapon"]
 
 [resource]
 script = ExtResource("1_profile")
 id = &"warlord"
 display_name = "Warlord"
-description = "Heavy armour and a greatsword. Slow, hits hard."
+description = "A brute with a greatsword. Slow, hits hard."
 max_health = 140.0
 walk_speed = 2.5
 damage_mult = 1.2
 attack_speed_mult = 0.9
-body_color = Color(0.3, 0.3, 0.32, 1)
+model = ExtResource("2_model")
+keep_hand_parts = PackedStringArray()
+weapon = ExtResource("3_weapon")
+tint = Color(1, 1, 1, 1)
 body_scale = 1.1

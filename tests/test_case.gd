@@ -83,10 +83,25 @@ func check_eq(actual: Variant, expected: Variant, message: String) -> void:
 		failures.append("%s: expected %s, got %s" % [message, expected, actual])
 
 
-func _spawn(index: int, at: Vector3) -> Fighter:
+## Replaces fighter [param index] (0 is a, 1 is b) with one using
+## [param profile_path], at the same place.
+func respawn(index: int, profile_path: String) -> Fighter:
+	var old := a if index == 0 else b
+	var fighter := _spawn(index, old.global_position, profile_path)
+	old.free()
+	if index == 0:
+		a = fighter
+	else:
+		b = fighter
+	a.opponent = b
+	b.opponent = a
+	return fighter
+
+
+func _spawn(index: int, at: Vector3, profile_path := "res://data/fighters/knight.tres") -> Fighter:
 	var fighter: Fighter = FIGHTER_SCENE.instantiate()
 	fighter.player_index = index
-	fighter.profile = load("res://data/fighters/knight.tres")
+	fighter.profile = load(profile_path)
 	_world.add_child(fighter)
 	fighter.global_position = at
 	fighter.combat_event.connect(func(kind: StringName, data: Dictionary) -> void: events.append([kind, data]))

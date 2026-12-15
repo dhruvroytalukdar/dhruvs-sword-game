@@ -7,20 +7,37 @@ const SPARK_HIT := Color(1.0, 0.35, 0.25)
 const SPARK_BLOCK := Color(1.0, 0.75, 0.35)
 const SPARK_PARRY := Color(1.0, 0.95, 0.7)
 
+## Height of the blades when they meet (the fighters' chest).
+const CONTACT_HEIGHT := 1.05
+
 var cameras: Array[FollowCamera] = []
 var hud: Hud
 
+var _fighters: Array[Fighter] = []
+## Fighters whose current swing has whooshed already.
+var _whooshed := {}
+
 
 func watch(fighter: Fighter) -> void:
+	_fighters.append(fighter)
 	fighter.combat_event.connect(_on_combat_event)
+
+
+# The whoosh plays when the blade starts its fast swing, not when the windup
+# starts, so it lines up with the animation.
+func _physics_process(_delta: float) -> void:
+	for fighter in _fighters:
+		if not fighter.is_in_windup():
+			_whooshed.erase(fighter)
+			continue
+		if fighter.windup_progress() >= FighterAnimator.SNAP_START and not _whooshed.has(fighter):
+			_whooshed[fighter] = true
+			Sfx.play(&"whoosh_heavy" if fighter.move.is_heavy else &"whoosh", -4.0)
 
 
 func _on_combat_event(kind: StringName, data: Dictionary) -> void:
 	var fighter: Fighter = data.fighter
 	match kind:
-		&"attack_started":
-			var move: MoveData = data.move
-			Sfx.play(&"whoosh_heavy" if move.is_heavy else &"whoosh", -4.0)
 		&"strike":
 			_on_strike(data)
 		&"feint":
@@ -87,8 +104,8 @@ func _contact_point(attacker: Fighter, defender: Fighter, side: Combat.Dir) -> V
 
 func _between(a: Fighter, b: Fighter) -> Vector3:
 	if b == null:
-		return a.global_position + Vector3.UP * 1.3
-	return a.global_position.lerp(b.global_position, 0.6) + Vector3.UP * 1.3
+		return a.global_position + Vector3.UP * CONTACT_HEIGHT
+	return a.global_position.lerp(b.global_position, 0.6) + Vector3.UP * CONTACT_HEIGHT
 
 
 func _shake(amount: float) -> void:

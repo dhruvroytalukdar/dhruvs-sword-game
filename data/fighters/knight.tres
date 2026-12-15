@@ -1,6 +1,7 @@
-[gd_resource type="Resource" script_class="FighterProfile" format=3]
+[gd_resource type="Resource" script_class="FighterProfile" load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://src/fighter/fighter_profile.gd" id="1_profile"]
+[ext_resource type="PackedScene" path="res://assets/models/kaykit/Knight.glb" id="2_model"]
 
 [resource]
 script = ExtResource("1_profile")
@@ -11,5 +12,7 @@ max_health = 120.0
 walk_speed = 3.0
 damage_mult = 1.0
 attack_speed_mult = 1.0
-body_color = Color(0.55, 0.58, 0.62, 1)
+model = ExtResource("2_model")
+keep_hand_parts = PackedStringArray("1H_Sword")
+tint = Color(1, 1, 1, 1)
 body_scale = 1.0

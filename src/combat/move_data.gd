@@ -36,6 +36,8 @@ enum Kind { STRIKE, GUARD_BREAK }
 @export var unblockable := false
 ## Metres the attacker travels forward during the windup.
 @export var lunge_distance := 0.0
+## Drawn as a forward thrust instead of a swing (looks only).
+@export var thrust := false
 
 
 func windup_ticks(speed_mult: float = 1.0) -> int:

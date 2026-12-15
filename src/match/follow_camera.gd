@@ -7,9 +7,10 @@ extends Camera3D
 ## and an opponent's attack shown on the right of your screen must be
 ## blocked to the right.
 
-@export var distance := 4.3
-@export var height := 2.5
-@export var shoulder_offset := 1.05
+@export var distance := 4.0
+@export var height := 2.9
+## Sideways offset, so your own fighter sits to the left of the opponent.
+@export var shoulder_offset := 1.45
 @export var smoothing := 9.0
 
 var target: Fighter
@@ -56,7 +57,7 @@ func _desired_position() -> Vector3:
 func _desired_look_point() -> Vector3:
 	var look := target.global_position + Vector3.UP * 1.2
 	if target.opponent != null:
-		look = look.lerp(target.opponent.global_position + Vector3.UP * 1.1, 0.65)
+		look = look.lerp(target.opponent.global_position + Vector3.UP * 1.0, 0.75)
 	return look
 
 

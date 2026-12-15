@@ -124,6 +124,8 @@ func _build_views() -> void:
 		container.add_child(viewport)
 		var camera := FollowCamera.new()
 		camera.target = fighters[i]
+		# Your own fighter is see-through; the opponent is solid and outlined.
+		camera.cull_mask = ViewLayers.camera_mask(i)
 		viewport.add_child(camera)
 		camera.current = true
 		cameras.append(camera)

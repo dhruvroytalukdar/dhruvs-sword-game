@@ -5,7 +5,8 @@ extends CharacterBody3D
 ## The simulation is advanced only by [method tick], once per physics tick,
 ## with a [FighterIntent]. It never reads input devices, timers or animation
 ## state directly, so it is deterministic and can be replayed by the rollback
-## netcode in step 2. [FighterVisuals] reads this state to draw the fighter.
+## netcode in step 2. [FighterVisuals] reads this state to draw and animate
+## the fighter.
 ##
 ## Direction rule: an attack thrown from the attacker's LEFT stance swings in
 ## from the attacker's left, so it hits the defender's RIGHT side. The defender
@@ -51,6 +52,8 @@ var stamina := 0.0
 var state: State = State.IDLE
 ## Ticks spent in the current state.
 var state_tick := 0
+## Ticks simulated in total. Visuals use it to notice hit stop and pauses.
+var ticks_run := 0
 ## Length of timed states (stuns, recovery), in ticks.
 var state_duration := 0
 var guard_dir: Combat.Dir = Combat.Dir.TOP
@@ -112,6 +115,7 @@ func reset_state() -> void:
 
 ## Advances the fighter by one physics tick.
 func tick(intent: FighterIntent, delta: float) -> void:
+	ticks_run += 1
 	state_tick += 1
 	if state != State.DEAD:
 		_update_guard(intent)
