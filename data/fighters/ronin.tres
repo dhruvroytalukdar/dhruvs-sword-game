@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FighterProfile" format=3]
+
+[ext_resource type="Script" path="res://src/fighter/fighter_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = &"ronin"
+display_name = "Ronin"
+description = "Light robes and a katana. Fast, hits lighter."
+max_health = 100.0
+walk_speed = 3.6
+damage_mult = 0.85
+attack_speed_mult = 1.12
+body_color = Color(0.42, 0.3, 0.24, 1)
+body_scale = 0.95

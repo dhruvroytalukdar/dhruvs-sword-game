@@ -1,0 +1,5 @@
+# Normalize line endings so Windows and Linux edits do not fight.
+* text=auto eol=lf
+*.wav binary
+*.png binary
+*.glb binary

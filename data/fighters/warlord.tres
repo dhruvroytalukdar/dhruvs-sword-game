@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="FighterProfile" format=3]
+
+[ext_resource type="Script" path="res://src/fighter/fighter_profile.gd" id="1_profile"]
+
+[resource]
+script = ExtResource("1_profile")
+id = &"warlord"
+display_name = "Warlord"
+description = "Heavy armour and a greatsword. Slow, hits hard."
+max_health = 140.0
+walk_speed = 2.5
+damage_mult = 1.2
+attack_speed_mult = 0.9
+body_color = Color(0.3, 0.3, 0.32, 1)
+body_scale = 1.1
