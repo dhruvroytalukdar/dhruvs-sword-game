@@ -2,6 +2,7 @@ extends Node
 ## Moves between screens and carries the settings for the next match.
 
 const MAIN_MENU := "res://src/ui/main_menu.tscn"
+const ONLINE_LOBBY := "res://src/ui/online_lobby.tscn"
 const DUEL := "res://src/match/duel.tscn"
 
 ## Read by the duel scene when it starts.
@@ -20,6 +21,21 @@ func start_local_duel() -> void:
 
 func start_training() -> void:
 	match_config = MatchConfig.training()
+	get_tree().change_scene_to_file(DUEL)
+
+
+## The online screen: connect to your friend, pick fighters and the arena.
+## Keeps the connection if there is one.
+func go_to_online_lobby() -> void:
+	_leave_match()
+	Online.end_match()
+	get_tree().change_scene_to_file(ONLINE_LOBBY)
+
+
+## Called by the Online autoload on both computers when the host starts.
+func start_online_match(config: MatchConfig) -> void:
+	_leave_match()
+	match_config = config
 	get_tree().change_scene_to_file(DUEL)
 
 

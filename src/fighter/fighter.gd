@@ -34,7 +34,6 @@ enum State {
 
 enum Action { NONE, LIGHT, HEAVY, PARRY, GUARD_BREAK, DODGE }
 
-const GRAVITY := 20.0
 ## Lunges stop when this close to the opponent.
 const LUNGE_STOP_DISTANCE := 1.1
 
@@ -89,6 +88,9 @@ func _ready() -> void:
 		profile = FighterProfile.new()
 	if tuning == null:
 		tuning = CombatTuning.new()
+	# Arenas are flat: no gravity or floor state, which keeps the movement
+	# identical on both players' machines and easy to rewind.
+	motion_mode = CharacterBody3D.MOTION_MODE_FLOATING
 	reset_state()
 
 
@@ -126,6 +128,51 @@ func tick(intent: FighterIntent, delta: float) -> void:
 	var walk_input := intent.move if state == State.IDLE else Vector2.ZERO
 	_move_body(walk_input, delta)
 	_face_opponent()
+
+
+# --- Saving and restoring (rollback netcode) ---------------------------------
+
+## Everything [method tick] depends on, as plain values. Restoring it with
+## [method load_state] puts the fighter back exactly as it was, which is how
+## online play rewinds and replays ticks when a late input arrives.
+func save_state() -> Array:
+	return [
+		global_transform, velocity, health, stamina,
+		state, state_tick, ticks_run, state_duration, guard_dir, guard_up,
+		move.id if move != null else &"", move_dir,
+		move_combo.id if move_combo != null else &"",
+		move_windup, move_impacted, move_outcome,
+		chain.duplicate(), chain_timer, exhausted_timer, regen_delay,
+		knockback, dodge_velocity, dodge_forward, _buffered, _buffer_timer,
+	]
+
+
+func load_state(saved: Array) -> void:
+	global_transform = saved[0]
+	velocity = saved[1]
+	health = saved[2]
+	stamina = saved[3]
+	state = saved[4]
+	state_tick = saved[5]
+	ticks_run = saved[6]
+	state_duration = saved[7]
+	guard_dir = saved[8]
+	guard_up = saved[9]
+	move = MoveLibrary.get_move(saved[10]) if saved[10] != &"" else null
+	move_dir = saved[11]
+	move_combo = MoveLibrary.get_combo(saved[12]) if saved[12] != &"" else null
+	move_windup = saved[13]
+	move_impacted = saved[14]
+	move_outcome = saved[15]
+	chain = (saved[16] as PackedStringArray).duplicate()
+	chain_timer = saved[17]
+	exhausted_timer = saved[18]
+	regen_delay = saved[19]
+	knockback = saved[20]
+	dodge_velocity = saved[21]
+	dodge_forward = saved[22]
+	_buffered = saved[23]
+	_buffer_timer = saved[24]
 
 
 # --- Queries used by HitResolver, visuals and the HUD -----------------------
@@ -540,7 +587,7 @@ func _move_body(walk_input: Vector2, delta: float) -> void:
 	var planar := walk + knockback + dodge_velocity + lunge
 	velocity.x = planar.x
 	velocity.z = planar.z
-	velocity.y = 0.0 if is_on_floor() else velocity.y - GRAVITY * delta
+	velocity.y = 0.0
 	move_and_slide()
 	knockback = knockback.move_toward(Vector3.ZERO, tuning.knockback_friction * delta)
 
@@ -549,4 +596,7 @@ func _face_opponent() -> void:
 	if state == State.KNOCKDOWN or state == State.DEAD:
 		return
 	var to := direction_to_opponent()
-	rotation.y = atan2(-to.x, -to.z)
+	# Set the basis directly rather than through rotation (Euler angles):
+	# it depends only on this tick's positions, so a replayed tick (online
+	# rollback) turns the fighter by exactly the same amount.
+	basis = Basis(Vector3.UP, atan2(-to.x, -to.z))

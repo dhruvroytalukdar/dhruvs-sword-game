@@ -1,7 +1,8 @@
 class_name ResultsScreen
 extends CanvasLayer
 ## Shown when a match ends: the winner, both players' stats, and buttons to
-## play again or go back to the main menu.
+## play again or go back to the main menu. Online, "Back to lobby" keeps the
+## connection so the host can start another match.
 
 var _root: Control
 var _content: VBoxContainer
@@ -24,11 +25,13 @@ func _ready() -> void:
 	panel.add_child(_content)
 
 
-func show_results(winner: int, stats: Array[MatchStats], fighters: Array[Fighter]) -> void:
+## [param names] are how each player is called ("Player 1", "You", ...).
+func show_results(winner: int, stats: Array[MatchStats], fighters: Array[Fighter], names: Array[String], online: bool) -> void:
 	for child in _content.get_children():
 		child.queue_free()
 
-	var title := UiStyle.label("Player %d wins!" % (winner + 1), 48, UiStyle.ACCENT)
+	var heading := "%s win!" % names[winner] if names[winner] == "You" else "%s wins!" % names[winner]
+	var title := UiStyle.label(heading, 48, UiStyle.ACCENT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content.add_child(title)
 
@@ -38,7 +41,7 @@ func show_results(winner: int, stats: Array[MatchStats], fighters: Array[Fighter
 	_content.add_child(columns)
 	for i in stats.size():
 		var column := VBoxContainer.new()
-		column.add_child(UiStyle.label("Player %d · %s" % [i + 1, fighters[i].profile.display_name], 22))
+		column.add_child(UiStyle.label("%s · %s" % [names[i], fighters[i].profile.display_name], 22))
 		column.add_child(UiStyle.table(stats[i].rows()))
 		columns.add_child(column)
 
@@ -46,9 +49,17 @@ func show_results(winner: int, stats: Array[MatchStats], fighters: Array[Fighter
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	buttons.add_theme_constant_override(&"separation", 20)
 	_content.add_child(buttons)
-	var rematch := UiStyle.button("Rematch", Router.restart_match)
-	buttons.add_child(rematch)
-	buttons.add_child(UiStyle.button("Main menu", Router.go_to_main_menu))
+	var first: Button
+	if online:
+		first = UiStyle.button("Back to lobby", Router.go_to_online_lobby)
+		buttons.add_child(first)
+		buttons.add_child(UiStyle.button("Leave", func() -> void:
+			Online.leave()
+			Router.go_to_main_menu()))
+	else:
+		first = UiStyle.button("Rematch", Router.restart_match)
+		buttons.add_child(first)
+		buttons.add_child(UiStyle.button("Main menu", Router.go_to_main_menu))
 
 	_root.visible = true
-	rematch.grab_focus.call_deferred()
+	first.grab_focus.call_deferred()

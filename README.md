@@ -4,9 +4,10 @@ A 3D one-versus-one sword duel built with [Godot 4](https://godotengine.org).
 Read your opponent's attack direction, block or parry it, and punish with
 combos. The plan has four steps:
 
-1. **Offline combat prototype** (this version): full combat on one PC, split
-   screen for two players, a training arena, animated fighters.
-2. Online play with a friend on another network (netfox rollback netcode).
+1. **Offline combat prototype**: full combat on one PC, split screen for two
+   players, a training arena, animated fighters.
+2. **Online play** (this version): you and a friend on different networks,
+   with rollback netcode and a connection panel.
 3. Content: three distinct fighters and two dressed arenas.
 4. Menus, lobby, settings and a Windows release build.
 
@@ -20,6 +21,50 @@ combos. The plan has four steps:
 The first launch offers the training arena. In a **Local duel** player 1 uses
 keyboard and mouse and player 2 uses a controller (with two controllers, each
 player gets one).
+
+## Playing online
+
+Both players need the same version of the game. Pick **Play online with a
+friend** in the main menu.
+
+- **Room code (easiest):** one player clicks **Host a game**, presses
+  **Copy** and sends the code in any chat. The other pastes it and clicks
+  **Join**. A free public [noray](https://github.com/foxssake/noray) server
+  introduces the two computers so they talk directly; if a router blocks
+  that, it relays the traffic instead (a bit more lag). The servers are free
+  community ones, so if neither answers, use a direct connection.
+- **Direct connection:** the host clicks **Host directly** and tells the
+  friend one of the addresses shown; the friend types it and clicks
+  **Connect**. Works on the same Wi-Fi, over a free VPN such as
+  [Tailscale](https://tailscale.com) or [Radmin VPN](https://www.radmin-vpn.com),
+  or with UDP port 7777 forwarded on the host's router.
+- If Windows asks whether to let the game through the firewall, click
+  **Allow**.
+
+Once connected, both pick a fighter, the host picks the arena and clicks
+**Start match**. During a match:
+
+- The **connection panel** (top right) shows signal bars, ping and packet
+  loss. Press **H** (controller: **View**) for details: jitter, packet loss in
+  each direction, the route (direct, NAT punch-through or relay), how often the
+  game corrected a guess about your friend's input, and a 30-second graph.
+- **Esc** opens a menu without pausing (the fight goes on, your fighter stands
+  with its guard up) and offers **Leave match**.
+
+### How the netcode works
+
+Both computers run the same simulation and send each other only their inputs
+(about 60 small packets a second). Your own inputs take effect after 2 ticks
+(33 ms) so that, at normal ping, your friend's computer has them in time. When
+your friend's input has not arrived yet, the game guesses that they keep doing
+what they were doing; when the real input differs, it rewinds and replays the
+last few ticks (**rollback**), usually invisible. Every half second the host
+sends a checksum of the game state; if the other computer ever differs, it
+takes the host's state and carries on. See `src/net/`.
+
+To test with a bad network on one PC, run two copies with fake lag and loss:
+`godot --path . -- --fake-lag=80 --fake-jitter=15 --fake-loss=5` (one-way
+milliseconds, milliseconds, percent).
 
 ## Controls
 
@@ -77,13 +122,19 @@ src/
                model (fighter_model.gd), animation (fighter_animator.gd,
                pose_sampler.gd), guard arrows (fighter_visuals.gd)
   input/       Bindings and input sources: keyboard/mouse, gamepad, dummy AI
-  match/       DuelMatch (rounds, hit stop), cameras, combat feedback
+  match/       DuelMatch (rounds, hit stop, save/load state), cameras,
+               combat feedback
+  net/         Online play: Online autoload (connecting, lobby messages,
+               ping and loss), RollbackSession (netcode), OnlineDriver
+               (runs a match online), InputCodec, NetStats
   arenas/      Castle courtyard and training yard scenes
-  ui/          Main menu, HUD, pause, results, training panel
+  ui/          Main menu, online lobby, HUD, connection panel, pause,
+               results, training panel
+addons/        netfox.noray and netfox.internals (room codes via noray)
 data/fighters/ Fighter profiles (Knight, Ronin, Warlord, Training Dummy)
 assets/audio/  Generated sound effects
 assets/models/ KayKit character models, animations and swords (CC0)
-tests/         Automated combat tests
+tests/         Automated tests, plus a two-copy online test
 tools/         generate_sfx.py (re-creates the sounds)
 ```
 
@@ -92,7 +143,14 @@ tools/         generate_sfx.py (re-creates the sounds)
 - **The simulation is separate from the visuals.** `Fighter.tick()` advances
   combat by one 60 Hz physics tick from a `FighterIntent` and never reads
   devices, timers or animations. That keeps it deterministic, which is what the
-  rollback netcode in step 2 needs. `FighterVisuals` only reads that state.
+  rollback netcode needs. `FighterVisuals` only reads that state.
+- **Everything the simulation depends on is saved by `save_state()`** in
+  `Fighter` and `DuelMatch`. A new field that affects combat must be added
+  there, or online matches will drift apart (the checksum repair will catch
+  it, but the test in `tests/test_netcode.gd` fails first).
+- **Presentation follows the state.** Banners, sounds and sparks are shown
+  from the match state and deduplicated, because online play may simulate a
+  tick twice.
 - **Animations follow the simulation.** `FighterAnimator` does not play clips
   at their own speed: it computes each clip's time from the fighter's state
   (for example windup progress), so the sword passes through the target on
@@ -101,8 +159,8 @@ tools/         generate_sfx.py (re-creates the sounds)
   guard arms, and whole-body actions.
 - **Each player's camera draws fighters differently** using render layers
   (`ViewLayers`): your own see-through copy, the opponent's outlined copy.
-- **Input sources** turn a device into intents. A network source in step 2 is
-  just another `InputSource`.
+- **Input sources** turn a device into intents. Online, the local player's
+  intent is packed by `InputCodec` and sent; the friend's arrives the same way.
 - **Combat events** (`Fighter.combat_event`) drive sound, sparks, HUD, stats
   and training tasks, so new feedback never touches the rules.
 - **New moves or combos** are a few lines in `MoveLibrary`.
@@ -117,8 +175,14 @@ godot --headless --path . --script res://tests/run_tests.gd
 ```
 
 Covers hits, blocks, parries, guard breaks, dodges, stamina, death, every
-combo, input buffering, and that every fighter's model builds and its
-animations line up with the simulation.
+combo, input buffering, that every fighter's model builds and its animations
+line up with the simulation, and the netcode: two matches playing each other
+over a fake network that delays, reorders and loses packets must end in
+exactly the state an offline replay of the same inputs reaches.
+
+`tests/net_e2e.sh` starts two copies of the game, connects them over
+localhost, lets two AI fighters duel for 20 seconds and checks both copies
+agree (add `--fake-lag=60 --fake-jitter=15 --fake-loss=5` for a bad network).
 
 ## Credits
 
@@ -126,6 +190,11 @@ Character models, animations and swords: [KayKit Adventurers Character
 Pack](https://kaylousberg.itch.io/kaykit-adventurers) by Kay Lousberg
 ([kaylousberg.com](https://www.kaylousberg.com)), CC0. See
 `assets/models/kaykit/LICENSE.txt`.
+
+Room codes: [netfox.noray](https://github.com/foxssake/netfox) (v1.49.12,
+MIT licence, see `addons/netfox.noray/LICENSE`) and the free public
+[noray](https://github.com/foxssake/noray) servers run by Fox's Sake Studio
+and tomfol.io.
 
 ## Sounds
 

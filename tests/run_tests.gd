@@ -6,11 +6,14 @@ extends SceneTree
 ## Each test file extends TestCase; every method starting with "test_" runs
 ## on a fresh pair of fighters.
 
-const SUITES: Array[Script] = [
-	preload("res://tests/test_combat.gd"),
-	preload("res://tests/test_combos.gd"),
-	preload("res://tests/test_input.gd"),
-	preload("res://tests/test_visuals.gd"),
+## Loaded when the tests run (not preloaded), so the game's autoloads such
+## as Router exist when the scripts compile.
+const SUITES: Array[String] = [
+	"res://tests/test_combat.gd",
+	"res://tests/test_combos.gd",
+	"res://tests/test_input.gd",
+	"res://tests/test_visuals.gd",
+	"res://tests/test_netcode.gd",
 ]
 
 
@@ -23,7 +26,8 @@ func _initialize() -> void:
 func _run_all() -> void:
 	var failed := 0
 	var passed := 0
-	for suite_script in SUITES:
+	for suite_path in SUITES:
+		var suite_script: Script = load(suite_path)
 		for method in suite_script.get_script_method_list():
 			var method_name: String = method.name
 			if not method_name.begins_with("test_"):

@@ -18,7 +18,10 @@ var _toast: Label
 var _toast_tween: Tween
 
 
-func setup(fighters: Array[Fighter], training: bool) -> void:
+## [param titles] name each player's panel. [param split_screen] lays the
+## callouts out over each player's half of the screen; [param show_rounds]
+## adds the rounds-won counters (not in training).
+func setup(fighters: Array[Fighter], titles: Array[String], split_screen: bool, show_rounds: bool) -> void:
 	layer = 1
 	_fighters = fighters
 	var root := Control.new()
@@ -33,11 +36,8 @@ func setup(fighters: Array[Fighter], training: bool) -> void:
 	root.add_child(_flash)
 
 	for i in fighters.size():
-		var title := "Player %d · %s" % [i + 1, fighters[i].profile.display_name]
-		if training:
-			title = "You" if i == 0 else fighters[i].profile.display_name
-		root.add_child(_build_player_panel(i, title, not training))
-		root.add_child(_build_callout(i, training))
+		root.add_child(_build_player_panel(i, titles[i], show_rounds))
+		root.add_child(_build_callout(i, split_screen))
 	set_round_wins(0, 0)
 
 	_banner = UiStyle.label("", 64, UiStyle.TEXT)
@@ -59,7 +59,7 @@ func setup(fighters: Array[Fighter], training: bool) -> void:
 	_toast.modulate.a = 0.0
 	root.add_child(_toast)
 
-	if not training:
+	if split_screen:
 		var divider := ColorRect.new()
 		divider.color = Color(0, 0, 0, 1)
 		divider.anchor_left = 0.5
@@ -161,17 +161,17 @@ func _build_player_panel(index: int, title: String, show_rounds: bool) -> Contro
 	return panel
 
 
-func _build_callout(index: int, training: bool) -> Label:
+func _build_callout(index: int, split_screen: bool) -> Label:
 	var callout := UiStyle.label("", 44, UiStyle.ACCENT)
 	callout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	if training:
-		callout.anchor_left = 0.0
-		callout.anchor_right = 1.0
-		callout.anchor_top = 0.3 if index == 0 else 0.4
-	else:
+	if split_screen:
 		callout.anchor_left = 0.5 * index
 		callout.anchor_right = 0.5 * index + 0.5
 		callout.anchor_top = 0.3
+	else:
+		callout.anchor_left = 0.0
+		callout.anchor_right = 1.0
+		callout.anchor_top = 0.3 if index == 0 else 0.4
 	callout.anchor_bottom = callout.anchor_top
 	callout.modulate.a = 0.0
 	_callouts.append(callout)

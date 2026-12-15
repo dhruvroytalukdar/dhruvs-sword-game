@@ -1,10 +1,10 @@
 extends Control
-## Title screen: local duel, training arena, settings and quit.
+## Title screen: online play, local duel, training arena, settings and quit.
 ##
 ## Also suggests the training arena on first launch and the first time a
 ## keyboard or controller is used (see InputHub and Settings).
 
-const VERSION_TEXT := "Prototype · step 1 of 4"
+const VERSION_TEXT := "Prototype · step 2 of 4"
 
 var _first_button: Button
 var _menu: Control
@@ -116,14 +116,11 @@ func _build_menu() -> Control:
 	box.add_theme_constant_override(&"separation", 12)
 	box.alignment = BoxContainer.ALIGNMENT_CENTER
 
-	var online := UiStyle.button("Play online (coming in step 2)", func() -> void: pass)
-	online.disabled = true
-	online.focus_mode = Control.FOCUS_NONE
-	_first_button = UiStyle.button("Local duel (split screen)", Router.start_local_duel)
+	_first_button = UiStyle.button("Play online with a friend", Router.go_to_online_lobby)
 
 	for button: Button in [
-		online,
 		_first_button,
+		UiStyle.button("Local duel (split screen)", Router.start_local_duel),
 		UiStyle.button("Training arena", Router.start_training),
 		UiStyle.button("Settings", _open_settings),
 		UiStyle.button("Quit", Router.quit_game),

@@ -1,6 +1,10 @@
 class_name PauseMenu
 extends CanvasLayer
 ## Esc / Menu button: pauses the match and offers resume, controls and quit.
+##
+## Online, the match cannot stop for one player: the menu opens on top of the
+## running fight (your fighter stands still with its guard up) and offers to
+## leave the match instead of restarting it.
 
 var _root: Control
 var _controls_box: VBoxContainer
@@ -24,6 +28,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 
 
+func is_open() -> bool:
+	return _root.visible
+
+
 func resume() -> void:
 	_root.visible = false
 	get_tree().paused = false
@@ -33,7 +41,7 @@ func resume() -> void:
 func _open() -> void:
 	_root.visible = true
 	_controls_box.visible = false
-	get_tree().paused = true
+	get_tree().paused = not _is_online()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	_resume_button.grab_focus()
 
@@ -41,6 +49,16 @@ func _open() -> void:
 func _can_pause() -> bool:
 	var duel := get_parent() as DuelMatch
 	return duel == null or duel.phase != DuelMatch.Phase.MATCH_OVER
+
+
+func _is_online() -> bool:
+	var duel := get_parent() as DuelMatch
+	return duel != null and duel.config.is_online()
+
+
+func _leave_online_match() -> void:
+	Online.leave()
+	Router.go_to_main_menu()
 
 
 func _build() -> void:
@@ -57,15 +75,23 @@ func _build() -> void:
 	box.add_theme_constant_override(&"separation", 12)
 	panel.add_child(box)
 
-	var title := UiStyle.label("Paused", 40)
+	var online := _is_online()
+	var title := UiStyle.label("Menu" if online else "Paused", 40)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
-	_resume_button = UiStyle.button("Resume", resume)
+	if online:
+		var note := UiStyle.label("The fight goes on while this menu is open.", 16, UiStyle.MUTED)
+		note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		box.add_child(note)
+	_resume_button = UiStyle.button("Back to the fight" if online else "Resume", resume)
 	box.add_child(_resume_button)
 	box.add_child(UiStyle.button("Controls", func() -> void:
 		_controls_box.visible = not _controls_box.visible))
-	box.add_child(UiStyle.button("Restart match", Router.restart_match))
-	box.add_child(UiStyle.button("Main menu", Router.go_to_main_menu))
+	if online:
+		box.add_child(UiStyle.button("Leave match", _leave_online_match))
+	else:
+		box.add_child(UiStyle.button("Restart match", Router.restart_match))
+		box.add_child(UiStyle.button("Main menu", Router.go_to_main_menu))
 
 	_controls_box = VBoxContainer.new()
 	_controls_box.add_child(UiStyle.label("Keyboard and mouse", 18, UiStyle.ACCENT))

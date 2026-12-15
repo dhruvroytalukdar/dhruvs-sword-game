@@ -18,9 +18,10 @@ var _fighters: Array[Fighter] = []
 var _whooshed := {}
 
 
+## Starts tracking [param fighter] for swing sounds. Its combat events are
+## passed in by [DuelMatch] through [method show_event].
 func watch(fighter: Fighter) -> void:
 	_fighters.append(fighter)
-	fighter.combat_event.connect(_on_combat_event)
 
 
 # The whoosh plays when the blade starts its fast swing, not when the windup
@@ -35,7 +36,8 @@ func _physics_process(_delta: float) -> void:
 			Sfx.play(&"whoosh_heavy" if fighter.move.is_heavy else &"whoosh", -4.0)
 
 
-func _on_combat_event(kind: StringName, data: Dictionary) -> void:
+## Plays the sound and effects for one combat event.
+func show_event(kind: StringName, data: Dictionary) -> void:
 	var fighter: Fighter = data.fighter
 	match kind:
 		&"strike":

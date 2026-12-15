@@ -7,10 +7,20 @@ static var _moves: Dictionary = {}
 static var _combos: Array[ComboData] = []
 
 
-## Returns the base move with this id: &"light", &"heavy" or &"guard_break".
+## Returns the move with this id: a base move (&"light", &"heavy",
+## &"guard_break") or a combo finisher such as &"riposte".
 static func get_move(id: StringName) -> MoveData:
 	_ensure_built()
 	return _moves[id]
+
+
+## Returns the combo with this id.
+static func get_combo(id: StringName) -> ComboData:
+	_ensure_built()
+	for combo in _combos:
+		if combo.id == id:
+			return combo
+	return null
 
 
 static func all_combos() -> Array[ComboData]:
