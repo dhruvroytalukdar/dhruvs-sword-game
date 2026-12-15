@@ -31,8 +31,8 @@ editor, Editor > Manage Export Templates > Download):
 godot --headless --path . --export-release "Windows Desktop" build/windows/DhruvsSwordGame.exe
 ```
 
-The game is packed into that one file. Zips of each version are attached to
-the GitHub releases.
+The game is packed into that one file. To share it, zip the `.exe` (Windows
+may warn that it is unsigned: More info > Run anyway).
 
 ## Playing online
 
