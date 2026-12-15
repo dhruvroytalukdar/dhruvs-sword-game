@@ -66,7 +66,14 @@ func _rebuild() -> void:
 			first = _build_connected()
 	_net_panel.visible = Online.state == Online.State.CONNECTED
 	if first != null:
-		first.grab_focus.call_deferred()
+		_focus.call_deferred(first)
+
+
+## The state can change twice in one frame (hosting directly), so the
+## control may already be gone when the deferred call runs.
+func _focus(control: Control) -> void:
+	if is_instance_valid(control) and control.is_inside_tree():
+		control.grab_focus()
 
 
 func _build_idle() -> Control:

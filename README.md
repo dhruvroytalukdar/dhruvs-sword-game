@@ -22,6 +22,18 @@ The first launch offers the training arena. In a **Local duel** player 1 uses
 keyboard and mouse and player 2 uses a controller (with two controllers, each
 player gets one).
 
+## Windows build
+
+To make the shareable `.exe` (needs the Godot 4.8 export templates: in the
+editor, Editor > Manage Export Templates > Download):
+
+```
+godot --headless --path . --export-release "Windows Desktop" build/windows/DhruvsSwordGame.exe
+```
+
+The game is packed into that one file. Zips of each version are attached to
+the GitHub releases.
+
 ## Playing online
 
 Both players need the same version of the game. Pick **Play online with a
