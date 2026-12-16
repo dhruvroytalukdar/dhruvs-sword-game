@@ -55,7 +55,7 @@ var last_error := ""
 var stats := NetStats.new()
 
 ## Your pick and your friend's, as fighter ids (see [constant MatchConfig.FIGHTERS]).
-var my_fighter: StringName = &"knight"
+var my_fighter: StringName = &"gladiator"
 var friend_fighter: StringName = &""
 ## The arena the host picked (index into [constant MatchConfig.ARENAS]).
 var arena_index := 0
@@ -83,6 +83,7 @@ var _match_inbox: Array = []
 var _loaded_here := false
 var _loaded_there := false
 var _delayed: Array = []  # [[send at msec, bytes, mode], ...] for fake lag
+var _last_reliable_at := 0  # Fake lag never lets a reliable message overtake another.
 var _rng := RandomNumberGenerator.new()
 
 
@@ -311,7 +312,11 @@ func send(kind: Msg, data: Array, reliable: bool) -> void:
 	var mode := MultiplayerPeer.TRANSFER_MODE_RELIABLE if reliable else MultiplayerPeer.TRANSFER_MODE_UNRELIABLE
 	if fake_lag_ms > 0 or fake_jitter_ms > 0:
 		var delay := fake_lag_ms + _rng.randi_range(-fake_jitter_ms, fake_jitter_ms)
-		_delayed.append([Time.get_ticks_msec() + maxi(delay, 0), bytes, mode])
+		var send_at := Time.get_ticks_msec() + maxi(delay, 0)
+		if reliable:
+			send_at = maxi(send_at, _last_reliable_at)
+			_last_reliable_at = send_at
+		_delayed.append([send_at, bytes, mode])
 		return
 	_api().send_bytes(bytes, _friend_id, mode)
 
@@ -424,8 +429,10 @@ func _on_peer_connected(id: int) -> void:
 	var enet := _api().multiplayer_peer as ENetMultiplayerPeer
 	if enet != null and enet.get_peer(id) != null:
 		var link := enet.get_peer(id)
-		# Notice a lost connection within a few seconds (the default is 30).
-		link.set_timeout(32, 3000, 8000)
+		# Notice a lost connection within seconds (the default is 30), but
+		# not too soon: a pause while loading a match or compiling shaders
+		# holds back acknowledgements, and must not count as a lost link.
+		link.set_timeout(32, 10000, 15000)
 		# ENet drops unreliable packets on purpose when the ping wobbles. The
 		# inputs are small and every one matters, so turn that off.
 		link.throttle_configure(5000, 2, 0)

@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="FighterProfile" load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://src/fighter/fighter_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://src/fighter/outfit_part.gd" id="part"]
+[ext_resource type="PackedScene" path="res://assets/characters/quaternius/Superhero_Male_FullBody.gltf" id="body"]
+[ext_resource type="PackedScene" path="res://assets/models/kaykit/weapons/sword_1handed.gltf" id="weapon"]
+[ext_resource type="Texture2D" path="res://assets/characters/quaternius/T_Superhero_Male_Light.png" id="skin"]
+[ext_resource type="PackedScene" path="res://assets/characters/quaternius/Male_Ranger.gltf" id="scene_0"]
+[ext_resource type="PackedScene" path="res://assets/characters/quaternius/Hair_Beard.gltf" id="scene_1"]
+
+[sub_resource type="Resource" id="part_0"]
+script = ExtResource("part")
+scene = ExtResource("scene_0")
+meshes = PackedStringArray()
+is_hair = false
+
+[sub_resource type="Resource" id="part_1"]
+script = ExtResource("part")
+scene = ExtResource("scene_1")
+meshes = PackedStringArray()
+is_hair = true
+
+[resource]
+script = ExtResource("profile")
+id = &"ranger"
+display_name = "Ranger"
+description = "Hooded duelist in leather armour. Fast, hits lighter."
+max_health = 100.0
+walk_speed = 3.6
+damage_mult = 0.85
+attack_speed_mult = 1.12
+body = ExtResource("body")
+skin = ExtResource("skin")
+outfit = Array[ExtResource("part")]([SubResource("part_0"), SubResource("part_1")])
+covered_bones = PackedStringArray("pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r", "ball_leaf_l", "ball_leaf_r", "spine_01", "spine_02", "spine_03", "clavicle_l", "clavicle_r", "upperarm_l", "upperarm_r", "lowerarm_l", "lowerarm_r")
+hair_color = Color(0.2, 0.13, 0.08, 1)
+weapon = ExtResource("weapon")
+weapon_length = 0.95
+tint = Color(1, 1, 1, 1)
+body_scale = 0.97

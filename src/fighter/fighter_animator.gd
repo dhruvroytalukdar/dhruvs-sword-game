@@ -3,33 +3,40 @@ extends RefCounted
 ## Poses a [FighterModel] from its [Fighter]'s combat state.
 ##
 ## Three layers are mixed, bottom to top:
-## [br]1. Movement: idle, or walking in the direction the fighter moves.
+## [br]1. Movement: idle, or jogging in the direction the fighter moves.
 ## [br]2. Guard: arms holding the sword on the guarded side (upper body only).
 ## [br]3. Action: attacks, parries, hits, dodges, falls (whole body).
 ##
 ## Clips for timed actions are not played at their own speed: their time is
 ## computed from the simulation (windup progress, stun progress...), so a
 ## sword passes through the target exactly on the tick the hit is resolved.
-## A clip played backwards turns a swing from the left into one from the
-## right. Clip names are from the KayKit Adventurers animation set.
+## A clip played backwards turns a swing from one side into a swing from the
+## other. Clip names are from [constant FighterModel.ANIMATIONS] (Quaternius'
+## Universal Animation Library, plus retargeted KayKit dodges and strafes).
 
-const IDLE := &"Idle"
-const WALK_FORWARD := &"Walking_A"
-const WALK_BACK := &"Walking_Backwards"
+const IDLE := &"Sword_Idle"
+## Played forwards to move forwards and backwards to back away.
+const JOG := &"Jog_Fwd"
 const STRAFE_LEFT := &"Running_Strafe_Left"
 const STRAFE_RIGHT := &"Running_Strafe_Right"
+const KNOCKDOWN_FALL := &"Hit_Knockback"
+const KNOCKDOWN_GET_UP := &"LayToIdle"
+const DEATH := &"Death01"
+const HIT_LIGHT := &"Hit_Head"
+const HIT_HEAVY := &"Hit_Chest"
+const STAGGER := &"Idle_Shield_Break"
 
 ## Part of a windup (0..1) after which the blade snaps through to the target.
 const SNAP_START := 0.72
 
-## Walk cycles per second at full walking speed.
-const WALK_CYCLES_PER_SECOND := 1.7
+## Metres covered by one cycle of the jog clip.
+const STRIDE_LENGTH := 2.6
 
 ## Guard poses: [clip, time] holding the sword on each side.
 const GUARD_POSES := {
-	Combat.Dir.LEFT: [&"2H_Melee_Attack_Slice", 0.28],
-	Combat.Dir.TOP: [&"1H_Melee_Attack_Chop", 0.32],
-	Combat.Dir.RIGHT: [&"2H_Melee_Attack_Slice", 0.72],
+	Combat.Dir.LEFT: [&"Sword_Block", 0.35],
+	Combat.Dir.TOP: [&"Sword_Regular_A", 0.4],
+	Combat.Dir.RIGHT: [&"Sword_Attack", 0.23],
 }
 
 # Seconds to blend between poses.
@@ -71,19 +78,28 @@ class Swing:
 		return lerpf(contact, finish, ease(progress, 0.6))
 
 
+# Times below were measured from where the sword tip is in each clip: drawn is
+# when it is furthest back on the attacking side, contact when it crosses the
+# middle in front of the body.
 static var _light_swings := {
-	Combat.Dir.LEFT: Swing.new(&"1H_Melee_Attack_Slice_Horizontal", 0.0, 0.2, 0.26, 1.07),
-	Combat.Dir.TOP: Swing.new(&"1H_Melee_Attack_Chop", 0.0, 0.48, 0.6, 1.07),
-	Combat.Dir.RIGHT: Swing.new(&"1H_Melee_Attack_Slice_Horizontal", 1.07, 0.45, 0.25, 0.0),
+	# Cuts down from high on the left (the rising cut, backwards).
+	Combat.Dir.LEFT: Swing.new(&"Sword_Regular_A", 0.43, 0.285, 0.247, 0.0),
+	# A quick chop from over the head.
+	Combat.Dir.TOP: Swing.new(&"Melee_Hook", 0.0, 0.215, 0.25, 0.42),
+	# Rises from low on the right.
+	Combat.Dir.RIGHT: Swing.new(&"Sword_Regular_A", 0.0, 0.2, 0.247, 0.43),
 }
 static var _heavy_swings := {
-	Combat.Dir.LEFT: Swing.new(&"2H_Melee_Attack_Slice", 0.0, 0.3, 0.42, 1.1),
-	Combat.Dir.TOP: Swing.new(&"2H_Melee_Attack_Chop", 0.0, 0.6, 0.8, 1.63),
-	Combat.Dir.RIGHT: Swing.new(&"2H_Melee_Attack_Slice", 1.1, 0.72, 0.42, 0.0),
+	# A crouching sweep from the left.
+	Combat.Dir.LEFT: Swing.new(&"Sword_Regular_B", 0.0, 0.215, 0.253, 0.34),
+	# Raised over the head, then cut down across the body.
+	Combat.Dir.TOP: Swing.new(&"Sword_Attack", 0.0, 0.31, 0.42, 0.8),
+	# The same sweep from the right (backwards).
+	Combat.Dir.RIGHT: Swing.new(&"Sword_Regular_B", 0.53, 0.3, 0.253, 0.21),
 }
-static var _thrust := Swing.new(&"1H_Melee_Attack_Stab", 0.0, 0.32, 0.43, 1.6)
+static var _thrust := Swing.new(&"Sword_Dash_RM", 0.15, 0.235, 0.3, 0.32)
 ## Guard break: a shove with the free arm.
-static var _shove := Swing.new(&"Block_Attack", 0.0, 0.15, 0.32, 1.07)
+static var _shove := Swing.new(&"Shield_OneShot", 0.0, 0.1, 0.22, 0.83)
 
 
 ## One layer's clip, with a fade from the clip it replaced.
@@ -123,6 +139,7 @@ var fighter: Fighter
 
 var _sampler: PoseSampler
 var _upper_body := PackedFloat32Array()
+var _legs := PackedFloat32Array()
 var _guard := Layer.new()
 var _action := Layer.new()
 var _action_key := ""
@@ -140,8 +157,9 @@ var _dodge_clip := &"Dodge_Backward"
 
 func _init(target: Fighter, model: FighterModel) -> void:
 	fighter = target
-	_sampler = PoseSampler.new(model.skeleton, model.animations, FighterModel.SKELETON_PATH)
-	_upper_body = _sampler.make_mask({"chest": 1.0, "spine": 0.5})
+	_sampler = PoseSampler.new(model.skeleton, FighterModel.ANIMATIONS, model.skeleton_path)
+	_upper_body = _sampler.make_mask({"spine_03": 1.0, "spine_02": 0.75, "spine_01": 0.5})
+	_legs = _sampler.make_mask({"thigh_l": 1.0, "thigh_r": 1.0})
 
 
 ## Poses the model for the fighter's current state. [param delta] is the
@@ -183,8 +201,9 @@ func _update_movement(delta: float) -> void:
 	var speed := _local_velocity().length()
 	var moving := fighter.state == Fighter.State.IDLE and speed > 0.2
 	_walk_weight = move_toward(_walk_weight, 1.0 if moving else 0.0, delta / 0.15)
-	var speed_ratio := clampf(speed / maxf(fighter.profile.walk_speed, 0.1), 0.4, 1.3)
-	_walk_phase = fposmod(_walk_phase + delta * WALK_CYCLES_PER_SECOND * speed_ratio, 1.0)
+	var walk_speed := maxf(fighter.profile.walk_speed, 0.1)
+	var stride_speed := clampf(speed, walk_speed * 0.4, walk_speed * 1.3)
+	_walk_phase = fposmod(_walk_phase + delta * stride_speed / STRIDE_LENGTH, 1.0)
 
 
 func _mix_movement() -> void:
@@ -197,11 +216,13 @@ func _mix_movement() -> void:
 	var total := absf(forward) + absf(right)
 	if total < 0.001:
 		return
-	var straight := WALK_FORWARD if forward >= 0.0 else WALK_BACK
+	# Backing away is the jog played backwards.
+	var jog_phase := _walk_phase if forward >= 0.0 else 1.0 - _walk_phase
+	_sampler.mix(JOG, jog_phase * _sampler.clip_length(JOG), _walk_weight)
+	# Side steps move the legs only; the arms keep the jog's swing (or the guard).
 	var sideways := STRAFE_RIGHT if right >= 0.0 else STRAFE_LEFT
-	_sampler.mix(straight, _walk_phase * _sampler.clip_length(straight), _walk_weight)
 	var side_share := absf(right) / total
-	_sampler.mix(sideways, _walk_phase * _sampler.clip_length(sideways), _walk_weight * side_share)
+	_sampler.mix(sideways, _walk_phase * _sampler.clip_length(sideways), _walk_weight * side_share, _legs)
 
 
 ## Velocity in the fighter's own frame (-Z is towards the opponent).
@@ -275,23 +296,24 @@ func _current_action() -> Array:
 		Fighter.State.GRAB_HOLD:
 			return [_shove.clip, _shove.contact, 1.0]
 		Fighter.State.GRABBED:
-			return [&"Hit_B", lerpf(0.12, 0.3, progress), 1.0]
+			return [HIT_HEAVY, lerpf(0.05, 0.2, progress), 1.0]
 		Fighter.State.RECOVERY:
 			return _recovery_action(progress)
 		Fighter.State.BLOCKSTUN:
 			# A small flinch; the guard layer keeps the sword up.
-			return [&"Hit_A", progress * _sampler.clip_length(&"Hit_A"), 0.35]
+			return [HIT_HEAVY, progress * _sampler.clip_length(HIT_HEAVY), 0.35]
 		Fighter.State.HITSTUN:
-			var clip := &"Hit_B" if fighter.state_duration >= Combat.ms_to_ticks(450) else &"Hit_A"
+			var clip := HIT_HEAVY if fighter.state_duration >= Combat.ms_to_ticks(450) else HIT_LIGHT
 			return [clip, progress * _sampler.clip_length(clip), 1.0]
 		Fighter.State.STAGGERED:
-			return [&"Hit_B", progress * _sampler.clip_length(&"Hit_B"), 1.0]
+			# Guard knocked open: the sword flies up and is pulled back.
+			return [STAGGER, progress * _sampler.clip_length(STAGGER), 1.0]
 		Fighter.State.KNOCKDOWN:
 			return _knockdown_action(progress)
 		Fighter.State.DODGE:
 			return [_dodge_clip, progress * _sampler.clip_length(_dodge_clip), 1.0]
 		Fighter.State.DEAD:
-			return [&"Death_A", fighter.state_tick * Combat.TICK_SECONDS, 1.0]
+			return [DEATH, fighter.state_tick * Combat.TICK_SECONDS, 1.0]
 	return []
 
 
@@ -303,21 +325,22 @@ func _recovery_action(progress: float) -> Array:
 		Fighter.State.GUARD_BREAK:
 			return [_shove.clip, _shove.recovery_time(progress), 1.0]
 		Fighter.State.GRAB_HOLD, Fighter.State.GRABBED:
-			return [&"Hit_A", progress * _sampler.clip_length(&"Hit_A"), 1.0]
+			return [HIT_LIGHT, progress * _sampler.clip_length(HIT_LIGHT), 1.0]
 	# After a feint: just blend back to the guard.
 	return []
 
 
-## Thrown: fall hard, lie for a moment, then get back up in time.
+## Thrown: knocked off the feet, lie for a moment, then get back up in time.
 func _knockdown_action(progress: float) -> Array:
 	const FALL_END := 0.3
 	const GET_UP_START := 0.45
+	var fall_length := _sampler.clip_length(KNOCKDOWN_FALL)
 	if progress < FALL_END:
-		return [&"Lie_Down", lerpf(0.45, 1.4, progress / FALL_END), 1.0]
+		return [KNOCKDOWN_FALL, fall_length * progress / FALL_END, 1.0]
 	if progress < GET_UP_START:
-		return [&"Lie_Down", lerpf(1.4, 1.8, (progress - FALL_END) / (GET_UP_START - FALL_END)), 1.0]
+		return [KNOCKDOWN_FALL, fall_length, 1.0]
 	var rising := (progress - GET_UP_START) / (1.0 - GET_UP_START)
-	return [&"Lie_StandUp", lerpf(0.75, _sampler.clip_length(&"Lie_StandUp"), ease(rising, 0.8)), 1.0]
+	return [KNOCKDOWN_GET_UP, _sampler.clip_length(KNOCKDOWN_GET_UP) * ease(rising, 0.8), 1.0]
 
 
 ## A parry is a quick strike into the incoming attack from the guarded side.

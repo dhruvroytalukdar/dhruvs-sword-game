@@ -1,0 +1,11 @@
+Animation sources
+
+UAL1_Standard.glb: Universal Animation Library [Standard], Unreal-Godot export
+UAL2_Standard.glb: Universal Animation Library 2 [Standard]
+Both by Quaternius (https://quaternius.com), CC0 1.0 Universal (public domain).
+https://quaternius.itch.io/universal-animation-library
+https://quaternius.itch.io/universal-animation-library-2
+
+These files are only read by tools/build_fighter_animations.gd, which bakes
+the clips the game uses into ../fighter_animations.res. They are left out of
+the exported game.

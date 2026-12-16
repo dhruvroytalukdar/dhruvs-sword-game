@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b5h4vy3itjc60"
-path="res://.godot/imported/Rogue.glb-d2e841f31eefb7f13f77cf950426c1b0.scn"
+uid="uid://buv0a070lsada"
+path="res://.godot/imported/Male_Ranger.gltf-4339dca6ca53d9fcd8e8c59f99594aa3.scn"
 
 [deps]
 
-source_file="res://assets/models/kaykit/Rogue.glb"
-dest_files=["res://.godot/imported/Rogue.glb-d2e841f31eefb7f13f77cf950426c1b0.scn"]
+source_file="res://assets/characters/quaternius/Male_Ranger.gltf"
+dest_files=["res://.godot/imported/Male_Ranger.gltf-4339dca6ca53d9fcd8e8c59f99594aa3.scn"]
 
 [params]
 

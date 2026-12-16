@@ -1,0 +1,18 @@
+Fighter bodies, outfits and hair
+
+Models by Quaternius (https://quaternius.com), from the free [Standard] tiers of:
+- Universal Base Characters (Superhero_Male_FullBody, Hair_Beard, Hair_Buzzed, Hair_Long)
+- Modular Character Outfits - Fantasy (Male_Ranger, Male_Peasant)
+
+License: CC0 1.0 Universal (public domain dedication)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes for this game: textures were resized (1024 or 2048 pixels), the
+Superhero glTF points at the eye and eyebrow normal maps under their shipped
+file names, T_Superhero_Male_Ligh.png was renamed T_Superhero_Male_Light.png,
+and the Peasant outfit uses the pack's OpenGL-style normal map
+(Textures/Peasant/T_Peasant_Normal.png) instead of the Unreal-style one in its
+glTF export folder.
+
+Downloads: https://quaternius.itch.io/universal-base-characters
+           https://quaternius.itch.io/modular-character-outfits-fantasy

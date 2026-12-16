@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dgtaxrm40sko4"
-path="res://.godot/imported/Barbarian.glb-eb84f72db31459631d38b2bf3d5c3b8c.scn"
+uid="uid://da8pl7atxqtf8"
+path="res://.godot/imported/Hair_Beard.gltf-32c5563dcfa2faf53cc462654c38baf9.scn"
 
 [deps]
 
-source_file="res://assets/models/kaykit/Barbarian.glb"
-dest_files=["res://.godot/imported/Barbarian.glb-eb84f72db31459631d38b2bf3d5c3b8c.scn"]
+source_file="res://assets/characters/quaternius/Hair_Beard.gltf"
+dest_files=["res://.godot/imported/Hair_Beard.gltf-32c5563dcfa2faf53cc462654c38baf9.scn"]
 
 [params]
 

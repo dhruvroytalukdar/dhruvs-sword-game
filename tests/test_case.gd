@@ -98,7 +98,7 @@ func respawn(index: int, profile_path: String) -> Fighter:
 	return fighter
 
 
-func _spawn(index: int, at: Vector3, profile_path := "res://data/fighters/knight.tres") -> Fighter:
+func _spawn(index: int, at: Vector3, profile_path := "res://data/fighters/gladiator.tres") -> Fighter:
 	var fighter: Fighter = FIGHTER_SCENE.instantiate()
 	fighter.player_index = index
 	fighter.profile = load(profile_path)

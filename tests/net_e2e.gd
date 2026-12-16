@@ -21,6 +21,7 @@ var _matches := 1
 var _started_msec := 0
 var _connected_msec := 0
 var _reported_match := 0
+var _said_hosting := false
 var _shot_ticks := {}
 
 
@@ -40,10 +41,10 @@ func _begin() -> void:
 	var online: Node = root.get_node(^"/root/Online")
 	change_scene_to_file("res://src/ui/online_lobby.tscn")
 	if _role == "host":
-		online.my_fighter = &"warlord"
+		online.my_fighter = &"barbarian"
 		online.host_direct(PORT)
 	else:
-		online.my_fighter = &"ronin"
+		online.my_fighter = &"ranger"
 		online.join_direct("127.0.0.1:%d" % PORT)
 	process_frame.connect(_watch)
 
@@ -54,6 +55,10 @@ func _watch() -> void:
 		print("E2E TIMEOUT")
 		quit(2)
 		return
+	# tests/net_e2e.sh starts the joining copy once the host is listening.
+	if online.state == online.State.HOSTING and not _said_hosting:
+		_said_hosting = true
+		print("E2E HOSTING")
 	if online.state == online.State.CONNECTED and _connected_msec == 0:
 		_connected_msec = Time.get_ticks_msec()
 	# With screenshots, stay in the lobby a few seconds so ping is measured.

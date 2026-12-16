@@ -4,7 +4,7 @@ extends Resource
 ## scale it.
 
 @export var id: StringName
-@export var display_name := "Knight"
+@export var display_name := "Gladiator"
 @export_multiline var description := ""
 @export var max_health := 120.0
 ## Walking speed in metres per second.
@@ -14,14 +14,23 @@ extends Resource
 @export var attack_speed_mult := 1.0
 
 @export_group("Looks")
-## Animated character model. It must use the KayKit Adventurers skeleton and
-## animation names (see [FighterAnimator]).
-@export var model: PackedScene
-## Parts held in the model's hands that stay visible (e.g. "1H_Sword");
-## every other hand-held part (shields, axes, crossbows) is hidden.
-@export var keep_hand_parts := PackedStringArray()
-## Extra weapon attached to the right hand, for models without a sword.
+## The body. It must use the Quaternius (Unreal mannequin) skeleton that the
+## fighter animations are made for (see [FighterModel]).
+@export var body: PackedScene
+## Replaces the body's skin texture (for a lighter or darker skin). Empty
+## keeps the body's own.
+@export var skin: Texture2D
+## Clothes, armour and hair worn over the body.
+@export var outfit: Array[OutfitPart] = []
+## Skin that moves with these bones is not drawn, so it cannot poke through
+## the clothes that cover them (e.g. thighs and calves under trousers).
+@export var covered_bones := PackedStringArray()
+## Colour of the eyebrows and of outfit parts that are hair.
+@export var hair_color := Color(0.2, 0.13, 0.08)
+## Sword held in the right hand.
 @export var weapon: PackedScene
+## Length of the sword from pommel to tip, in metres.
+@export var weapon_length := 1.0
 ## Multiplies the model's colours. White keeps the original colours.
 @export var tint := Color.WHITE
 ## Visual size of the fighter's body (1.0 is about 1.9 m tall).

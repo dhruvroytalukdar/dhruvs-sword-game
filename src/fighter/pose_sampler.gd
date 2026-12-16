@@ -34,10 +34,9 @@ class Clip:
 	var rotation_tracks := PackedInt32Array()
 
 
-## [param animations] is where clips are looked up by name (the model's own
-## AnimationPlayer). [param track_prefix] is the node path that bone tracks
-## use, e.g. "Rig/Skeleton3D".
-func _init(target: Skeleton3D, animations: AnimationMixer, track_prefix: String) -> void:
+## [param animations] holds the clips, looked up by name. [param track_prefix]
+## is the node path that bone tracks use, e.g. "Armature/Skeleton3D".
+func _init(target: Skeleton3D, animations: AnimationLibrary, track_prefix: String) -> void:
 	skeleton = target
 	_find_visible_bones()
 	_root_bone = skeleton.find_bone("root")

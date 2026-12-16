@@ -2,19 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://ctnsipv7k4re7"
-path="res://.godot/imported/Barbarian_barbarian_texture.png-39c975c7f3db1f4e5b5f9eed081ea4f2.ctex"
+uid="uid://coos34kuej4au"
+path="res://.godot/imported/T_Hair_1_BaseColor.png-0f4309aabbe45321c5c697c7f561a513.ctex"
 metadata={
 "vram_texture": false
-}
-generator_parameters={
-"md5": "267533c91145eeae53d251a78b53814c"
 }
 
 [deps]
 
-source_file="res://assets/models/kaykit/Barbarian_barbarian_texture.png"
-dest_files=["res://.godot/imported/Barbarian_barbarian_texture.png-39c975c7f3db1f4e5b5f9eed081ea4f2.ctex"]
+source_file="res://assets/characters/quaternius/T_Hair_1_BaseColor.png"
+dest_files=["res://.godot/imported/T_Hair_1_BaseColor.png-0f4309aabbe45321c5c697c7f561a513.ctex"]
 
 [params]
 
@@ -27,7 +24,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=true
+mipmaps/generate=false
 mipmaps/limit=-1
 mipmaps/preserve_alpha_test_coverage=false
 mipmaps/alpha_test_threshold=0.5

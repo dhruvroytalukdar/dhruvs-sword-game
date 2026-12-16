@@ -6,7 +6,6 @@ enum Mode { LOCAL_DUEL, TRAINING, ONLINE }
 
 const ARENA_COURTYARD := "res://src/arenas/castle_courtyard.tscn"
 const ARENA_TRAINING := "res://src/arenas/training_yard.tscn"
-const FIGHTER_KNIGHT := "res://data/fighters/knight.tres"
 const FIGHTER_DUMMY := "res://data/fighters/training_dummy.tres"
 
 ## Arenas that can be picked for a duel: [display name, scene path].
@@ -16,10 +15,13 @@ const ARENAS := [
 ]
 ## Fighters that can be picked for a duel, by profile id.
 const FIGHTERS := {
-	&"knight": "res://data/fighters/knight.tres",
-	&"ronin": "res://data/fighters/ronin.tres",
-	&"warlord": "res://data/fighters/warlord.tres",
+	&"gladiator": "res://data/fighters/gladiator.tres",
+	&"barbarian": "res://data/fighters/barbarian.tres",
+	&"ranger": "res://data/fighters/ranger.tres",
 }
+
+# Profiles loaded so far, kept so their models are only loaded once.
+static var _profiles := {}
 
 var mode: Mode = Mode.LOCAL_DUEL
 var arena_path := ARENA_COURTYARD
@@ -27,6 +29,17 @@ var fighter_profiles: Array[FighterProfile] = []
 var rounds_to_win := 2
 ## Online only: which fighter (0 or 1) this computer controls. The host is 0.
 var local_player := 0
+
+
+## The profile of the fighter [param id] (see [constant FIGHTERS]); the
+## Gladiator for an unknown id. Loading one loads its models and textures,
+## which takes a moment, so each is loaded once and kept.
+static func fighter_profile(id: StringName) -> FighterProfile:
+	if not FIGHTERS.has(id):
+		id = &"gladiator"
+	if not _profiles.has(id):
+		_profiles[id] = load(FIGHTERS[id])
+	return _profiles[id]
 
 
 func is_training() -> bool:
@@ -41,7 +54,7 @@ static func local_duel() -> MatchConfig:
 	var config := MatchConfig.new()
 	config.mode = Mode.LOCAL_DUEL
 	config.arena_path = ARENA_COURTYARD
-	config.fighter_profiles = [load(FIGHTER_KNIGHT), load(FIGHTER_KNIGHT)]
+	config.fighter_profiles = [fighter_profile(&"gladiator"), fighter_profile(&"barbarian")]
 	return config
 
 
@@ -49,7 +62,7 @@ static func training() -> MatchConfig:
 	var config := MatchConfig.new()
 	config.mode = Mode.TRAINING
 	config.arena_path = ARENA_TRAINING
-	config.fighter_profiles = [load(FIGHTER_KNIGHT), load(FIGHTER_DUMMY)]
+	config.fighter_profiles = [fighter_profile(&"gladiator"), load(FIGHTER_DUMMY)]
 	return config
 
 
@@ -60,6 +73,6 @@ static func online(arena: String, fighter_ids: Array, local: int) -> MatchConfig
 	config.mode = Mode.ONLINE
 	config.arena_path = arena
 	for id in fighter_ids:
-		config.fighter_profiles.append(load(FIGHTERS.get(StringName(id), FIGHTER_KNIGHT)))
+		config.fighter_profiles.append(fighter_profile(StringName(id)))
 	config.local_player = local
 	return config

@@ -3,9 +3,9 @@ extends TestCase
 ## the simulation (the blade reaches the target on the impact tick).
 
 const PROFILES: Array[String] = [
-	"res://data/fighters/knight.tres",
-	"res://data/fighters/ronin.tres",
-	"res://data/fighters/warlord.tres",
+	"res://data/fighters/gladiator.tres",
+	"res://data/fighters/barbarian.tres",
+	"res://data/fighters/ranger.tres",
 	"res://data/fighters/training_dummy.tres",
 ]
 
@@ -40,12 +40,11 @@ func test_every_fighter_has_a_solid_and_a_see_through_copy() -> void:
 func test_every_fighter_holds_one_sword() -> void:
 	for path in PROFILES:
 		var fighter := respawn(1, path)
-		var hand := _visuals(fighter).model.skeleton.get_node("handslot_r")
+		var hand := _visuals(fighter).model.weapon_hand
+		check_eq(hand.bone_name, "hand_r", "%s: sword follows the right hand" % path)
 		var held := hand.find_children("*", "MeshInstance3D", true, false)
 		# One solid and one see-through copy of the sword.
 		check_eq(held.size(), 2, "%s: meshes in the right hand" % path)
-		var off_hand := _visuals(fighter).model.skeleton.get_node("handslot_l")
-		check_eq(off_hand.get_child_count(), 0, "%s: nothing in the left hand" % path)
 
 
 func test_cameras_show_own_ghost_and_opponent_solid() -> void:
@@ -79,10 +78,10 @@ func test_knockdown_falls_and_gets_up() -> void:
 	step_until(func() -> bool: return b.state == Fighter.State.KNOCKDOWN)
 	step(3)
 	_animate()
-	check_eq(_visuals(b).animator.action_clip(), &"Lie_Down", "falls down when thrown")
+	check_eq(_visuals(b).animator.action_clip(), FighterAnimator.KNOCKDOWN_FALL, "falls down when thrown")
 	step_until(func() -> bool: return b.timed_progress() > 0.9)
 	_animate()
-	check_eq(_visuals(b).animator.action_clip(), &"Lie_StandUp", "gets back up before the knockdown ends")
+	check_eq(_visuals(b).animator.action_clip(), FighterAnimator.KNOCKDOWN_GET_UP, "gets back up before the knockdown ends")
 
 
 func test_dodge_plays_in_its_direction() -> void:

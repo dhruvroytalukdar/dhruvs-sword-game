@@ -17,6 +17,10 @@ var _arena_label: Label
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# Load every fighter now, while not connected: loading pauses the game,
+	# and a long pause once connected can drop the connection.
+	for id: StringName in MatchConfig.FIGHTERS:
+		MatchConfig.fighter_profile(id)
 	_build()
 	Online.state_changed.connect(_rebuild)
 	Online.status_changed.connect(_set_status)
@@ -237,8 +241,7 @@ func _fighter_picker() -> Control:
 
 
 static func _fighter_name(id: StringName) -> String:
-	var path: String = MatchConfig.FIGHTERS.get(id, "")
-	return (load(path) as FighterProfile).display_name if not path.is_empty() else String(id)
+	return MatchConfig.fighter_profile(id).display_name if MatchConfig.FIGHTERS.has(id) else String(id)
 
 
 static func _heading(text: String) -> Label:

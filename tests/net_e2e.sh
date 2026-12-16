@@ -8,7 +8,11 @@ cd "$(dirname "$0")/.."
 out=$(mktemp -d)
 godot --headless --path . --script res://tests/net_e2e.gd -- --role=host "$@" > "$out/host.txt" 2>&1 &
 host_pid=$!
-sleep 1
+# Joining before the host listens fails at once on localhost, so wait for it.
+for _ in $(seq 1 60); do
+  grep -q "E2E HOSTING" "$out/host.txt" && break
+  sleep 0.5
+done
 godot --headless --path . --script res://tests/net_e2e.gd -- --role=join "$@" > "$out/join.txt" 2>&1
 wait $host_pid
 grep "E2E STATS" "$out/host.txt" "$out/join.txt" | sed 's/^.*E2E STATS //'

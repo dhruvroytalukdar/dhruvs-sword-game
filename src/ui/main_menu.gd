@@ -4,7 +4,7 @@ extends Control
 ## Also suggests the training arena on first launch and the first time a
 ## keyboard or controller is used (see InputHub and Settings).
 
-const VERSION_TEXT := "Prototype · step 2 of 4"
+const VERSION_TEXT := "Prototype v0.3"
 
 var _first_button: Button
 var _menu: Control

@@ -143,11 +143,15 @@ src/
   ui/          Main menu, online lobby, HUD, connection panel, pause,
                results, training panel
 addons/        netfox.noray and netfox.internals (room codes via noray)
-data/fighters/ Fighter profiles (Knight, Ronin, Warlord, Training Dummy)
+data/fighters/ Fighter profiles (Gladiator, Barbarian, Ranger, Training Dummy)
 assets/audio/  Generated sound effects
-assets/models/ KayKit character models, animations and swords (CC0)
+assets/characters/quaternius/  Muscular body, outfits and hair (CC0)
+assets/animations/  fighter_animations.res (the clips the game plays) and
+               source/ (the animation libraries they are taken from)
+assets/models/ KayKit swords, and the Knight used as a source of dodges (CC0)
 tests/         Automated tests, plus a two-copy online test
-tools/         generate_sfx.py (re-creates the sounds)
+tools/         generate_sfx.py (re-creates the sounds),
+               build_fighter_animations.gd (re-creates the clips)
 ```
 
 ### Design notes for adding features
@@ -176,9 +180,16 @@ tools/         generate_sfx.py (re-creates the sounds)
 - **Combat events** (`Fighter.combat_event`) drive sound, sparks, HUD, stats
   and training tasks, so new feedback never touches the rules.
 - **New moves or combos** are a few lines in `MoveLibrary`.
-- **New fighters** are a profile in `data/fighters/`: any model with the
-  KayKit Adventurers skeleton works, plus which hand-held parts to keep and
-  an optional weapon.
+- **New fighters** are a profile in `data/fighters/`: a body with the
+  Quaternius (Unreal mannequin) skeleton, a skin texture, outfit and hair
+  parts (`OutfitPart`), the bones the clothes cover (the skin under them is
+  cut away so it can't poke through), and a sword with its length.
+- **New animations** come from the libraries in `assets/animations/source/`.
+  Add the clip's name to `tools/build_fighter_animations.gd` and run
+  `godot --headless --path . --script res://tools/build_fighter_animations.gd`.
+  It copies the clips the game uses into `fighter_animations.res`, keeps
+  lunging clips on the spot (the simulation moves fighters, not the clip),
+  and retargets the KayKit dodges and strafes onto the new skeleton.
 
 ## Tests
 
@@ -198,7 +209,15 @@ agree (add `--fake-lag=60 --fake-jitter=15 --fake-loss=5` for a bad network).
 
 ## Credits
 
-Character models, animations and swords: [KayKit Adventurers Character
+Fighters: [Universal Base Characters](https://quaternius.itch.io/universal-base-characters)
+and [Modular Character Outfits - Fantasy](https://quaternius.itch.io/modular-character-outfits-fantasy)
+by Quaternius, CC0. See `assets/characters/quaternius/LICENSE.txt`.
+
+Animations: [Universal Animation Library](https://quaternius.itch.io/universal-animation-library)
+and [Universal Animation Library 2](https://quaternius.itch.io/universal-animation-library-2)
+by Quaternius, CC0. See `assets/animations/source/LICENSE.txt`.
+
+Swords, and the dodge and strafe animations: [KayKit Adventurers Character
 Pack](https://kaylousberg.itch.io/kaykit-adventurers) by Kay Lousberg
 ([kaylousberg.com](https://www.kaylousberg.com)), CC0. See
 `assets/models/kaykit/LICENSE.txt`.

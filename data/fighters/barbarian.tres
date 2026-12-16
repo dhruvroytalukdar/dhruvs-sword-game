@@ -1,0 +1,54 @@
+[gd_resource type="Resource" script_class="FighterProfile" load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://src/fighter/fighter_profile.gd" id="profile"]
+[ext_resource type="Script" path="res://src/fighter/outfit_part.gd" id="part"]
+[ext_resource type="PackedScene" path="res://assets/characters/quaternius/Superhero_Male_FullBody.gltf" id="body"]
+[ext_resource type="PackedScene" path="res://assets/models/kaykit/weapons/sword_2handed.gltf" id="weapon"]
+[ext_resource type="Texture2D" path="res://assets/characters/quaternius/T_Superhero_Male_Light.png" id="skin"]
+[ext_resource type="PackedScene" path="res://assets/characters/quaternius/Male_Peasant.gltf" id="scene_0"]
+[ext_resource type="PackedScene" path="res://assets/characters/quaternius/Male_Ranger.gltf" id="scene_1"]
+[ext_resource type="PackedScene" path="res://assets/characters/quaternius/Hair_Long.gltf" id="scene_2"]
+[ext_resource type="PackedScene" path="res://assets/characters/quaternius/Hair_Beard.gltf" id="scene_3"]
+
+[sub_resource type="Resource" id="part_0"]
+script = ExtResource("part")
+scene = ExtResource("scene_0")
+meshes = PackedStringArray("Male_Peasant_Legs", "Male_Peasant_Feet")
+is_hair = false
+
+[sub_resource type="Resource" id="part_1"]
+script = ExtResource("part")
+scene = ExtResource("scene_1")
+meshes = PackedStringArray("Male_Ranger_Arms_Bracer")
+is_hair = false
+
+[sub_resource type="Resource" id="part_2"]
+script = ExtResource("part")
+scene = ExtResource("scene_2")
+meshes = PackedStringArray()
+is_hair = true
+
+[sub_resource type="Resource" id="part_3"]
+script = ExtResource("part")
+scene = ExtResource("scene_3")
+meshes = PackedStringArray()
+is_hair = true
+
+[resource]
+script = ExtResource("profile")
+id = &"barbarian"
+display_name = "Barbarian"
+description = "A long-haired brute with a greatsword. Slow, hits hard."
+max_health = 140.0
+walk_speed = 2.5
+damage_mult = 1.2
+attack_speed_mult = 0.9
+body = ExtResource("body")
+skin = ExtResource("skin")
+outfit = Array[ExtResource("part")]([SubResource("part_0"), SubResource("part_1"), SubResource("part_2"), SubResource("part_3")])
+covered_bones = PackedStringArray("pelvis", "thigh_l", "thigh_r", "calf_l", "calf_r", "foot_l", "foot_r", "ball_l", "ball_r", "ball_leaf_l", "ball_leaf_r")
+hair_color = Color(0.42, 0.24, 0.12, 1)
+weapon = ExtResource("weapon")
+weapon_length = 1.25
+tint = Color(1, 1, 1, 1)
+body_scale = 1.06
