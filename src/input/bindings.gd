@@ -32,17 +32,41 @@ const DEFAULTS := {
 	&"training_toggle_help": {"keys": [KEY_H], "pad_buttons": [JOY_BUTTON_BACK]},
 }
 
+## Controller families, which print different labels on the same buttons.
+## Godot names buttons by position (JOY_BUTTON_A is always the bottom face
+## button), so a PlayStation pad's A is Cross and a Nintendo pad's A is B.
+enum PadFamily { XBOX, PLAYSTATION, NINTENDO }
+
 const PAD_BUTTON_NAMES := {
-	JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
-	JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
-	JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Menu",
+	PadFamily.XBOX: {
+		JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y",
+		JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB",
+		JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Menu",
+	},
+	PadFamily.PLAYSTATION: {
+		JOY_BUTTON_A: "Cross", JOY_BUTTON_B: "Circle", JOY_BUTTON_X: "Square", JOY_BUTTON_Y: "Triangle",
+		JOY_BUTTON_LEFT_SHOULDER: "L1", JOY_BUTTON_RIGHT_SHOULDER: "R1",
+		JOY_BUTTON_BACK: "Share", JOY_BUTTON_START: "Options",
+	},
+	PadFamily.NINTENDO: {
+		JOY_BUTTON_A: "B", JOY_BUTTON_B: "A", JOY_BUTTON_X: "Y", JOY_BUTTON_Y: "X",
+		JOY_BUTTON_LEFT_SHOULDER: "L", JOY_BUTTON_RIGHT_SHOULDER: "R",
+		JOY_BUTTON_BACK: "Minus", JOY_BUTTON_START: "Plus",
+	},
+}
+const PAD_TRIGGER_NAMES := {
+	PadFamily.XBOX: {JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT"},
+	PadFamily.PLAYSTATION: {JOY_AXIS_TRIGGER_LEFT: "L2", JOY_AXIS_TRIGGER_RIGHT: "R2"},
+	PadFamily.NINTENDO: {JOY_AXIS_TRIGGER_LEFT: "ZL", JOY_AXIS_TRIGGER_RIGHT: "ZR"},
+}
+const DPAD_NAMES := {
 	JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_UP: "D-pad up",
 	JOY_BUTTON_DPAD_RIGHT: "D-pad right",
 }
-const PAD_AXIS_NAMES := {
-	JOY_AXIS_TRIGGER_LEFT: "LT", JOY_AXIS_TRIGGER_RIGHT: "RT",
-	JOY_AXIS_LEFT_X: "Left stick", JOY_AXIS_LEFT_Y: "Left stick",
-}
+const STICK_NAMES := {JOY_AXIS_LEFT_X: "Left stick", JOY_AXIS_LEFT_Y: "Left stick"}
+## USB vendor ids, for pads whose name doesn't say what they are.
+const SONY_VENDOR := 0x054C
+const NINTENDO_VENDOR := 0x057E
 const MOUSE_NAMES := {MOUSE_BUTTON_LEFT: "Left mouse", MOUSE_BUTTON_RIGHT: "Right mouse"}
 
 
@@ -98,9 +122,42 @@ static func pad_pressed(action: StringName, device: int) -> bool:
 	return pad_strength(action, device) > 0.5
 
 
+## Which family [param device] belongs to, from its name or USB vendor;
+## -1 means the first connected controller. Unknown pads count as Xbox-style.
+static func pad_family(device: int = -1) -> PadFamily:
+	if device < 0:
+		var pads := Input.get_connected_joypads()
+		if pads.is_empty():
+			return PadFamily.XBOX
+		device = pads[0]
+	var name := Input.get_joy_name(device).to_lower()
+	var vendor := int(Input.get_joy_info(device).get("vendor_id", 0))
+	for word in ["playstation", "dualshock", "dualsense", "ps3", "ps4", "ps5", "sony"]:
+		if word in name:
+			return PadFamily.PLAYSTATION
+	for word in ["nintendo", "switch", "joy-con", "joycon"]:
+		if word in name:
+			return PadFamily.NINTENDO
+	if vendor == SONY_VENDOR:
+		return PadFamily.PLAYSTATION
+	if vendor == NINTENDO_VENDOR:
+		return PadFamily.NINTENDO
+	return PadFamily.XBOX
+
+
+## The connected controller's name ("PS5 Controller"), or "controller".
+static func pad_display_name() -> String:
+	var pads := Input.get_connected_joypads()
+	var name := Input.get_joy_name(pads[0]).strip_edges() if not pads.is_empty() else ""
+	return name if not name.is_empty() else "controller"
+
+
 ## Human-readable name of the first binding of [param action] for a device
-## kind, e.g. "Q" or "LB".
-static func describe(action: StringName, kind: StringName) -> String:
+## kind, e.g. "Q" or "LB". Gamepad buttons use the labels printed on
+## [param family]'s controllers (by default the connected one's).
+static func describe(action: StringName, kind: StringName, family: int = -1) -> String:
+	if kind != KEYBOARD and family < 0:
+		family = pad_family()
 	for ev in InputMap.action_get_events(action):
 		if kind == KEYBOARD:
 			if ev is InputEventKey:
@@ -109,24 +166,29 @@ static func describe(action: StringName, kind: StringName) -> String:
 				return MOUSE_NAMES.get(ev.button_index, "Mouse %d" % ev.button_index)
 		else:
 			if ev is InputEventJoypadButton:
-				return PAD_BUTTON_NAMES.get(ev.button_index, "Button %d" % ev.button_index)
+				if DPAD_NAMES.has(ev.button_index):
+					return DPAD_NAMES[ev.button_index]
+				return PAD_BUTTON_NAMES[family].get(ev.button_index, "Button %d" % ev.button_index)
 			if ev is InputEventJoypadMotion:
-				return PAD_AXIS_NAMES.get(ev.axis, "Axis %d" % ev.axis)
+				if STICK_NAMES.has(ev.axis):
+					return STICK_NAMES[ev.axis]
+				return PAD_TRIGGER_NAMES[family].get(ev.axis, "Axis %d" % ev.axis)
 	return "-"
 
 
 ## Rows for the controls card: [action label, button for this device].
-static func controls_help(kind: StringName) -> Array:
+## [param family] picks the controller labels (default: the connected one).
+static func controls_help(kind: StringName, family: int = -1) -> Array:
 	var kb := kind == KEYBOARD
 	return [
 		["Move", "WASD" if kb else "Left stick"],
-		["Guard (hold)", describe(&"guard", kind)],
+		["Guard (hold)", describe(&"guard", kind, family)],
 		["Guard direction", "Flick mouse or arrow keys" if kb else "Right stick or D-pad"],
-		["Light attack", describe(&"light", kind)],
-		["Heavy attack", "Shift + Left mouse" if kb else describe(&"heavy", kind)],
-		["Parry", describe(&"parry", kind)],
-		["Guard break", describe(&"guard_break", kind)],
-		["Dodge", describe(&"dodge", kind) + " + direction"],
-		["Feint a heavy", describe(&"feint", kind)],
-		["Pause", describe(&"pause", kind)],
+		["Light attack", describe(&"light", kind, family)],
+		["Heavy attack", "Shift + Left mouse" if kb else describe(&"heavy", kind, family)],
+		["Parry", describe(&"parry", kind, family)],
+		["Guard break", describe(&"guard_break", kind, family)],
+		["Dodge", describe(&"dodge", kind, family) + " + direction"],
+		["Feint a heavy", describe(&"feint", kind, family)],
+		["Pause", describe(&"pause", kind, family)],
 	]

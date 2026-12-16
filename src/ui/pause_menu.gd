@@ -96,6 +96,6 @@ func _build() -> void:
 	_controls_box = VBoxContainer.new()
 	_controls_box.add_child(UiStyle.heading("Keyboard and mouse", 18))
 	_controls_box.add_child(UiStyle.table(Bindings.controls_help(Bindings.KEYBOARD), 16))
-	_controls_box.add_child(UiStyle.heading("Controller", 18))
+	_controls_box.add_child(UiStyle.heading("Controller (%s)" % Bindings.pad_display_name(), 18))
 	_controls_box.add_child(UiStyle.table(Bindings.controls_help(Bindings.GAMEPAD), 16))
 	box.add_child(_controls_box)

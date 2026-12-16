@@ -7,15 +7,18 @@ extends Node
 ##   Music.play_menu()
 ##   Music.play_fight()
 ##
-## Tracks are OGG files in assets/music (CC0, see LICENSE.txt there). They
-## loop, and their volume follows Settings.music_volume.
+## Tracks are OGG files in assets/music (authors and licences in LICENSE.txt
+## there). They loop, and their volume follows Settings.music_volume.
 
-const MENU := "res://assets/music/menu_dark_castle.ogg"
-## Duels pick the next of these each time, so matches alternate.
+const MENU := "res://assets/music/menu_lament_for_a_warrior.ogg"
+## Duels pick the next of these each time, so with several tracks matches
+## take turns.
 const FIGHTS: Array[String] = [
-	"res://assets/music/fight_march_of_devils.ogg",
-	"res://assets/music/fight_medieval_battle.ogg",
+	"res://assets/music/fight_darkness_march.ogg",
 ]
+## Shown under the music slider in Settings ("Darkness March" is CC-BY, so
+## its author must be credited wherever the game is shared).
+const CREDITS := "Music: \"Lament for a Warrior's Soul\" by RandomMind (CC0);\n\"Darkness March\" by Alexandr Zhelanov (CC-BY 4.0)"
 const FADE_SECONDS := 1.6
 ## Music sits under the sound effects.
 const BASE_DB := -6.0

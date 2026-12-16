@@ -1,20 +1,22 @@
-Background music. All three tracks are CC0 (public domain dedication,
-https://creativecommons.org/publicdomain/zero/1.0/), downloaded from
-OpenGameArt.org. Credit is not required; it is given here with thanks.
+Background music, downloaded from OpenGameArt.org.
 
-menu_dark_castle.ogg
-  "Dark Castle - Part I" by umplix
-  https://opengameart.org/content/dark-castle-part-i
+menu_lament_for_a_warrior.ogg
+  "Fantasy: Lament for a Warrior's Soul" by RandomMind
+  https://opengameart.org/content/fantasy-lament-for-a-warriors-soul
+  Licence: CC0 (public domain dedication,
+  https://creativecommons.org/publicdomain/zero/1.0/). Credit is not
+  required; it is given here with thanks.
   Played in the menus and the training arena.
 
-fight_march_of_devils.ogg
-  "Epic March Loop" (The March of Devils Dome, loop) by Eldritch Grim
-  https://opengameart.org/content/epic-march-loop
-
-fight_medieval_battle.ogg
-  "Medieval: Battle" by RandomMind
-  https://opengameart.org/content/medieval-battle
+fight_darkness_march.ogg
+  "Darkness March" by Alexandr Zhelanov, https://soundcloud.com/alexandr-zhelanov
+  https://opengameart.org/content/darkness-march
+  Licence: CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/).
+  Credit to the author is required wherever the game is shared.
+  Played in duels.
 
 Changes: converted to OGG Vorbis (quality 5) with ffmpeg and turned up or
-down to the same loudness (about -16 LUFS). "Medieval: Battle" was cut at
-72.35 s, where the closing silence starts, with a 0.5 s fade-out, so it loops.
+down to the same loudness (about -16 LUFS). "Lament for a Warrior's Soul"
+had the silence at its start and end trimmed (1.2 s to 157.0 s, 1 s
+fade-out) and its peaks limited so it loops without a long gap.
+"Darkness March" was cut at 148.4 s, where its closing silence starts.

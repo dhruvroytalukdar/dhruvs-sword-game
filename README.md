@@ -81,19 +81,24 @@ milliseconds, milliseconds, percent).
 
 ## Controls
 
-| Action | Keyboard and mouse | Controller |
-| --- | --- | --- |
-| Move | WASD | Left stick |
-| Guard (hold) | Right mouse | LT |
-| Guard direction | Flick mouse left/up/right, or arrow keys | Right stick or D-pad |
-| Light attack | Left mouse | RB |
-| Heavy attack | Shift + left mouse | RT |
-| Parry | Q | LB |
-| Guard break | E | X |
-| Dodge | Space + direction | A + direction |
-| Feint (cancel a heavy) | F | B |
-| Pause | Esc | Menu |
-| Training: change dummy / hide help | Tab / H | Y / View |
+| Action | Keyboard and mouse | Xbox controller | PlayStation controller |
+| --- | --- | --- | --- |
+| Move | WASD | Left stick | Left stick |
+| Guard (hold) | Right mouse | LT | L2 |
+| Guard direction | Flick mouse left/up/right, or arrow keys | Right stick or D-pad | Right stick or D-pad |
+| Light attack | Left mouse | RB | R1 |
+| Heavy attack | Shift + left mouse | RT | R2 |
+| Parry | Q | LB | L1 |
+| Guard break | E | X | Square |
+| Dodge | Space + direction | A + direction | Cross + direction |
+| Feint (cancel a heavy) | F | B | Circle |
+| Pause | Esc | Menu | Options |
+| Training: change dummy / hide help | Tab / H | Y / View | Triangle / Share |
+
+Controller buttons go by position, not by the letter printed on them: dodge
+is always the bottom face button. The in-game controls list names the
+buttons for the controller that is plugged in (Xbox, PlayStation or
+Nintendo labels), see `Bindings.pad_family()`.
 
 ## How combat works
 
@@ -147,7 +152,7 @@ src/
 addons/        netfox.noray and netfox.internals (room codes via noray)
 data/fighters/ Fighter profiles (Gladiator, Barbarian, Ranger, Training Dummy)
 assets/audio/  Generated sound effects
-assets/music/  Background music (CC0, from OpenGameArt)
+assets/music/  Background music (from OpenGameArt, see LICENSE.txt)
 assets/fonts/  Cinzel, Cinzel Decorative and Alegreya (OFL)
 assets/characters/quaternius/  Muscular body, outfits and hair (CC0)
 assets/animations/  fighter_animations.res (the clips the game plays) and
@@ -242,8 +247,10 @@ and tomfol.io.
 
 ## Music
 
-Menus and training: "Dark Castle - Part I" by umplix. Duels: "Epic March
-Loop" by Eldritch Grim and "Medieval: Battle" by RandomMind. All CC0 from
+Menus and training: "Fantasy: Lament for a Warrior's Soul" by RandomMind
+(CC0). Duels: "Darkness March" by Alexandr Zhelanov
+(https://soundcloud.com/alexandr-zhelanov), licensed under
+[CC-BY 4.0](https://creativecommons.org/licenses/by/4.0/). Both from
 [OpenGameArt](https://opengameart.org); see `assets/music/LICENSE.txt`. The
 `Music` autoload cross-fades between them.
 

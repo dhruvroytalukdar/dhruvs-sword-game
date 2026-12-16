@@ -5,7 +5,7 @@ extends Control
 ## Also suggests the training arena on first launch and the first time a
 ## keyboard or controller is used (see InputHub and Settings).
 
-const VERSION_TEXT := "Prototype v0.4"
+const VERSION_TEXT := "Prototype v0.4.1"
 const TAGLINE := "Read the blade. Parry. Strike back."
 
 var _first_button: Button
@@ -193,6 +193,7 @@ func _build_settings() -> Control:
 		Settings.music_volume = value
 		Settings.save())
 	box.add_child(music)
+	box.add_child(UiStyle.label(Music.CREDITS, 14, UiStyle.MUTED))
 
 	box.add_child(UiStyle.label("Mouse flick needed to change guard (smaller = more sensitive)", 18, UiStyle.MUTED))
 	var flick := HSlider.new()

@@ -53,3 +53,74 @@ func test_training_dummy_blocks() -> void:
 		if not strikes().is_empty():
 			break
 	check_eq(last_outcome(), Combat.Outcome.BLOCKED, "dummy blocks a light")
+
+
+## Presses each controller input named on the controls card and checks that the
+## fighter gets the action the card says it does.
+func test_gamepad_matches_controls_card() -> void:
+	var cases := [
+		[_pad_axis(JOY_AXIS_LEFT_X, -1.0), "move", Vector2(-1, 0), "left stick left walks left"],
+		[_pad_axis(JOY_AXIS_LEFT_Y, -1.0), "move", Vector2(0, 1), "left stick up walks forward"],
+		[_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0), "guard_held", true, "LT guards"],
+		[_pad_button(JOY_BUTTON_RIGHT_SHOULDER), "light", true, "RB is a light attack"],
+		[_pad_axis(JOY_AXIS_TRIGGER_RIGHT, 1.0), "heavy", true, "RT is a heavy attack"],
+		[_pad_button(JOY_BUTTON_LEFT_SHOULDER), "parry", true, "LB parries"],
+		[_pad_button(JOY_BUTTON_X), "guard_break", true, "X guard breaks"],
+		[_pad_button(JOY_BUTTON_A), "dodge", true, "A dodges"],
+		[_pad_button(JOY_BUTTON_B), "feint", true, "B feints"],
+		[_pad_axis(JOY_AXIS_RIGHT_X, -1.0), "guard_dir", Combat.Dir.LEFT, "right stick left guards left"],
+		[_pad_axis(JOY_AXIS_RIGHT_Y, -1.0), "guard_dir", Combat.Dir.TOP, "right stick up guards top"],
+		[_pad_axis(JOY_AXIS_RIGHT_X, 1.0), "guard_dir", Combat.Dir.RIGHT, "right stick right guards right"],
+		[_pad_button(JOY_BUTTON_DPAD_LEFT), "guard_dir", Combat.Dir.LEFT, "D-pad left guards left"],
+		[_pad_button(JOY_BUTTON_DPAD_UP), "guard_dir", Combat.Dir.TOP, "D-pad up guards top"],
+	]
+	for case: Array in cases:
+		var source := GamepadSource.new(0)
+		var event: InputEvent = case[0]
+		Input.parse_input_event(event)
+		Input.flush_buffered_events()
+		source.sample()
+		var intent := source.take_intent()
+		check_eq(intent.get(case[1]), case[2], case[3])
+		# Let go again before the next case (with a new event: Godot warns
+		# about parsing one event twice in a frame).
+		var release: InputEvent = event.duplicate()
+		if release is InputEventJoypadButton:
+			release.pressed = false
+		else:
+			release.axis_value = 0.0
+		Input.parse_input_event(release)
+		Input.flush_buffered_events()
+
+
+func test_controller_labels_follow_the_pad_family() -> void:
+	var xbox := Bindings.PadFamily.XBOX
+	var ps := Bindings.PadFamily.PLAYSTATION
+	var nintendo := Bindings.PadFamily.NINTENDO
+	check_eq(Bindings.describe(&"dodge", Bindings.GAMEPAD, xbox), "A", "Xbox dodge")
+	check_eq(Bindings.describe(&"dodge", Bindings.GAMEPAD, ps), "Cross", "PlayStation dodge")
+	check_eq(Bindings.describe(&"guard_break", Bindings.GAMEPAD, ps), "Square", "PlayStation guard break")
+	check_eq(Bindings.describe(&"feint", Bindings.GAMEPAD, ps), "Circle", "PlayStation feint")
+	check_eq(Bindings.describe(&"light", Bindings.GAMEPAD, ps), "R1", "PlayStation light")
+	check_eq(Bindings.describe(&"heavy", Bindings.GAMEPAD, ps), "R2", "PlayStation heavy")
+	check_eq(Bindings.describe(&"guard", Bindings.GAMEPAD, ps), "L2", "PlayStation guard")
+	check_eq(Bindings.describe(&"dodge", Bindings.GAMEPAD, nintendo), "B", "Nintendo dodge (bottom button)")
+	check_eq(Bindings.describe(&"heavy", Bindings.GAMEPAD, nintendo), "ZR", "Nintendo heavy")
+	check_eq(Bindings.describe(&"guard_left", Bindings.GAMEPAD, ps), "D-pad left", "D-pad is the same everywhere")
+	check_eq(Bindings.describe(&"parry", Bindings.KEYBOARD), "Q", "keyboard is unaffected")
+
+
+static func _pad_button(button: JoyButton) -> InputEventJoypadButton:
+	var ev := InputEventJoypadButton.new()
+	ev.device = 0
+	ev.button_index = button
+	ev.pressed = true
+	return ev
+
+
+static func _pad_axis(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
+	var ev := InputEventJoypadMotion.new()
+	ev.device = 0
+	ev.axis = axis
+	ev.axis_value = value
+	return ev

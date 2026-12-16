@@ -17,6 +17,7 @@ var _progress := {}
 var _skill_labels := {}
 var _combo_labels := {}
 var _mode_label: Label
+var _mode_keys_label: Label
 var _help_box: VBoxContainer
 var _controls_holder: VBoxContainer
 
@@ -25,6 +26,8 @@ func _ready() -> void:
 	layer = 2
 	_build()
 	InputHub.last_kind_changed.connect(func(_kind: StringName) -> void: _show_controls())
+	# The labels depend on which controller is plugged in.
+	Input.joy_connection_changed.connect(func(_device: int, _connected: bool) -> void: _show_controls())
 
 
 ## Starts tracking the player (and the dummy they are fighting).
@@ -99,8 +102,12 @@ func _set_row(label: Label, text: String, count: int, goal: int) -> void:
 func _show_controls() -> void:
 	for child in _controls_holder.get_children():
 		child.queue_free()
+	_mode_keys_label.text = "%s / %s: change what the dummy does" % [
+			Bindings.describe(&"training_next_mode", Bindings.KEYBOARD),
+			Bindings.describe(&"training_next_mode", Bindings.GAMEPAD)]
 	var kind := InputHub.last_kind
-	_controls_holder.add_child(UiStyle.label("Controls (%s)" % InputHub.device_label(kind), 18, UiStyle.ACCENT))
+	var device := InputHub.device_label(kind) if kind == Bindings.KEYBOARD else Bindings.pad_display_name()
+	_controls_holder.add_child(UiStyle.heading("Controls (%s)" % device, 18))
 	_controls_holder.add_child(UiStyle.table(Bindings.controls_help(kind), 15))
 	var hide_key := "%s / %s" % [Bindings.describe(&"training_toggle_help", Bindings.KEYBOARD),
 			Bindings.describe(&"training_toggle_help", Bindings.GAMEPAD)]
@@ -125,10 +132,8 @@ func _build() -> void:
 	_mode_label = UiStyle.label("", 16)
 	_mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_help_box.add_child(_mode_label)
-	var mode_keys := "%s / %s: change what the dummy does" % [
-			Bindings.describe(&"training_next_mode", Bindings.KEYBOARD),
-			Bindings.describe(&"training_next_mode", Bindings.GAMEPAD)]
-	_help_box.add_child(UiStyle.label(mode_keys, 14, UiStyle.MUTED))
+	_mode_keys_label = UiStyle.label("", 14, UiStyle.MUTED)
+	_help_box.add_child(_mode_keys_label)
 
 	_help_box.add_child(UiStyle.heading("Skills", 20))
 	for skill: Dictionary in SKILLS:
