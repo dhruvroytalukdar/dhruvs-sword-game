@@ -13,10 +13,12 @@ var _code_field: LineEdit
 var _address_field: LineEdit
 var _friend_label: Label
 var _arena_label: Label
+var _backdrop: MenuBackdrop
 
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Music.play_menu()
 	# Load every fighter now, while not connected: loading pauses the game,
 	# and a long pause once connected can drop the connection.
 	for id: StringName in MatchConfig.FIGHTERS:
@@ -190,10 +192,10 @@ func _update_friend() -> void:
 
 func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = Color(0.07, 0.06, 0.07)
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	_backdrop = MenuBackdrop.new()
+	add_child(_backdrop)
+	_backdrop.focus_fighter(Online.my_fighter)
+	add_child(MainMenu.shade())
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -204,7 +206,8 @@ func _build() -> void:
 	page.add_theme_constant_override(&"separation", 18)
 	margin.add_child(page)
 
-	page.add_child(UiStyle.label("PLAY ONLINE", 52))
+	page.add_child(UiStyle.heading("Play online", 52, UiStyle.TEXT))
+	page.add_child(UiStyle.divider(560))
 	_status = UiStyle.label("", 20, UiStyle.ACCENT)
 	_status.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	page.add_child(_status)
@@ -235,7 +238,9 @@ func _fighter_picker() -> Control:
 	for id: StringName in ids:
 		picker.add_item(_fighter_name(id))
 	picker.selected = maxi(ids.find(Online.my_fighter), 0)
-	picker.item_selected.connect(func(index: int) -> void: Online.pick_fighter(ids[index]))
+	picker.item_selected.connect(func(index: int) -> void:
+		Online.pick_fighter(ids[index])
+		_backdrop.focus_fighter(ids[index]))
 	row.add_child(picker)
 	return row
 
@@ -245,7 +250,7 @@ static func _fighter_name(id: StringName) -> String:
 
 
 static func _heading(text: String) -> Label:
-	return UiStyle.label(text, 24, UiStyle.ACCENT)
+	return UiStyle.heading(text, 24)
 
 
 static func _hint(text: String) -> Label:

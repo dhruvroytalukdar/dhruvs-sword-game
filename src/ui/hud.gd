@@ -40,7 +40,7 @@ func setup(fighters: Array[Fighter], titles: Array[String], split_screen: bool, 
 		root.add_child(_build_callout(i, split_screen))
 	set_round_wins(0, 0)
 
-	_banner = UiStyle.label("", 64, UiStyle.TEXT)
+	_banner = UiStyle.title("", 64, UiStyle.TEXT)
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_banner.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	_banner.anchor_left = 0.0
@@ -134,7 +134,7 @@ func _build_player_panel(index: int, title: String, show_rounds: bool) -> Contro
 	box.add_theme_constant_override(&"separation", 6)
 	panel.add_child(box)
 
-	box.add_child(UiStyle.label(title, 20))
+	box.add_child(UiStyle.heading(title, 20, UiStyle.TEXT))
 	var health := UiStyle.bar(UiStyle.HEALTH, 380, 22)
 	box.add_child(health)
 	_health_bars.append(health)
@@ -162,7 +162,7 @@ func _build_player_panel(index: int, title: String, show_rounds: bool) -> Contro
 
 
 func _build_callout(index: int, split_screen: bool) -> Label:
-	var callout := UiStyle.label("", 44, UiStyle.ACCENT)
+	var callout := UiStyle.heading("", 44, UiStyle.ACCENT)
 	callout.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if split_screen:
 		callout.anchor_left = 0.5 * index

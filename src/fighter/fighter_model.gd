@@ -96,6 +96,12 @@ func set_dim(amount: float) -> void:
 		material.albedo_color = Color(_shade(material), GHOST_ALPHA)
 
 
+## Removes the coloured outline (for menus, where nobody is an opponent).
+func hide_outline() -> void:
+	for material in _body_materials + _weapon_materials:
+		material.next_pass = null
+
+
 ## Makes the blade glow as a strike is about to land; [param amount] 0..1.
 func set_blade_glow(amount: float) -> void:
 	for material in _weapon_materials:

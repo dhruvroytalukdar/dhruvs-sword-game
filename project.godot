@@ -10,7 +10,7 @@ config_version=5
 
 [application]
 
-config/name="Dhruv's Sword Game"
+config/name="Bladebound"
 config/description="A 3D one-versus-one sword duel."
 run/main_scene="res://src/ui/main_menu.tscn"
 config/features=PackedStringArray("4.8", "Forward Plus")
@@ -21,6 +21,7 @@ config/icon="res://icon.svg"
 Settings="*res://src/autoload/settings.gd"
 InputHub="*res://src/autoload/input_hub.gd"
 Sfx="*res://src/autoload/sfx.gd"
+Music="*res://src/autoload/music.gd"
 Router="*res://src/autoload/router.gd"
 Noray="*res://addons/netfox.noray/noray.gd"
 PacketHandshake="*res://addons/netfox.noray/packet-handshake.gd"

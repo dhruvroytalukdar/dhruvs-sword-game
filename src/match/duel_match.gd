@@ -64,8 +64,10 @@ func _ready() -> void:
 	InputHub.device_first_used.connect(_on_device_first_used)
 	if config.is_training():
 		_start_training()
+		Music.play_menu()
 	else:
 		_start_round()
+		Music.play_fight()
 	if config.is_online():
 		_online = OnlineDriver.new(self)
 		add_child(_online)

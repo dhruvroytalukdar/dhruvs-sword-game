@@ -7,6 +7,7 @@ signal changed
 const PATH := "user://settings.cfg"
 
 var master_volume := 0.8
+var music_volume := 0.7
 var fullscreen := false
 ## How far (in pixels) the mouse must flick to change guard direction.
 var mouse_flick_pixels := 30.0
@@ -25,6 +26,7 @@ func load_settings() -> void:
 	if cfg.load(PATH) != OK:
 		return
 	master_volume = cfg.get_value("audio", "master_volume", master_volume)
+	music_volume = cfg.get_value("audio", "music_volume", music_volume)
 	fullscreen = cfg.get_value("video", "fullscreen", fullscreen)
 	mouse_flick_pixels = cfg.get_value("controls", "mouse_flick_pixels", mouse_flick_pixels)
 	launched_before = cfg.get_value("first_time", "launched_before", launched_before)
@@ -34,6 +36,7 @@ func load_settings() -> void:
 func save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("audio", "master_volume", master_volume)
+	cfg.set_value("audio", "music_volume", music_volume)
 	cfg.set_value("video", "fullscreen", fullscreen)
 	cfg.set_value("controls", "mouse_flick_pixels", mouse_flick_pixels)
 	cfg.set_value("first_time", "launched_before", launched_before)

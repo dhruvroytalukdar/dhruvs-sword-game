@@ -121,7 +121,7 @@ func _build() -> void:
 	_help_box.add_theme_constant_override(&"separation", 6)
 	panel.add_child(_help_box)
 
-	_help_box.add_child(UiStyle.label("Training Arena", 26, UiStyle.ACCENT))
+	_help_box.add_child(UiStyle.heading("Training Arena", 26))
 	_mode_label = UiStyle.label("", 16)
 	_mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_help_box.add_child(_mode_label)
@@ -130,14 +130,14 @@ func _build() -> void:
 			Bindings.describe(&"training_next_mode", Bindings.GAMEPAD)]
 	_help_box.add_child(UiStyle.label(mode_keys, 14, UiStyle.MUTED))
 
-	_help_box.add_child(UiStyle.label("Skills", 20, UiStyle.ACCENT))
+	_help_box.add_child(UiStyle.heading("Skills", 20))
 	for skill: Dictionary in SKILLS:
 		var row := UiStyle.label("", 16)
 		_help_box.add_child(row)
 		_skill_labels[skill.id] = row
 		_set_row(row, skill.label, 0, skill.goal)
 
-	_help_box.add_child(UiStyle.label("Combos", 20, UiStyle.ACCENT))
+	_help_box.add_child(UiStyle.heading("Combos", 20))
 	for combo in MoveLibrary.all_combos():
 		if _combo_labels.has(combo.display_name):
 			continue  # Riposte Flurry has a one-hit and a two-hit version.

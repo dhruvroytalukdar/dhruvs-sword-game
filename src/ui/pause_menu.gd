@@ -76,7 +76,7 @@ func _build() -> void:
 	panel.add_child(box)
 
 	var online := _is_online()
-	var title := UiStyle.label("Menu" if online else "Paused", 40)
+	var title := UiStyle.heading("Menu" if online else "Paused", 40, UiStyle.TEXT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(title)
 	if online:
@@ -94,8 +94,8 @@ func _build() -> void:
 		box.add_child(UiStyle.button("Main menu", Router.go_to_main_menu))
 
 	_controls_box = VBoxContainer.new()
-	_controls_box.add_child(UiStyle.label("Keyboard and mouse", 18, UiStyle.ACCENT))
+	_controls_box.add_child(UiStyle.heading("Keyboard and mouse", 18))
 	_controls_box.add_child(UiStyle.table(Bindings.controls_help(Bindings.KEYBOARD), 16))
-	_controls_box.add_child(UiStyle.label("Controller", 18, UiStyle.ACCENT))
+	_controls_box.add_child(UiStyle.heading("Controller", 18))
 	_controls_box.add_child(UiStyle.table(Bindings.controls_help(Bindings.GAMEPAD), 16))
 	box.add_child(_controls_box)

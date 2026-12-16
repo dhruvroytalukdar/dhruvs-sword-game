@@ -1,10 +1,12 @@
+class_name MainMenu
 extends Control
 ## Title screen: online play, local duel, training arena, settings and quit.
 ##
 ## Also suggests the training arena on first launch and the first time a
 ## keyboard or controller is used (see InputHub and Settings).
 
-const VERSION_TEXT := "Prototype v0.3"
+const VERSION_TEXT := "Prototype v0.4"
+const TAGLINE := "Read the blade. Parry. Strike back."
 
 var _first_button: Button
 var _menu: Control
@@ -16,6 +18,7 @@ var _prompt_go: Button
 
 func _ready() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Music.play_menu()
 	_build()
 	InputHub.device_first_used.connect(_on_device_first_used)
 	if not Settings.launched_before:
@@ -73,31 +76,26 @@ func _close_settings() -> void:
 
 func _build() -> void:
 	set_anchors_preset(Control.PRESET_FULL_RECT)
-	var background := ColorRect.new()
-	background.color = Color(0.07, 0.06, 0.07)
-	background.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(background)
+	add_child(MenuBackdrop.new())
+	add_child(shade())
 
-	var glow := ColorRect.new()
-	glow.color = Color(0.55, 0.25, 0.1, 0.12)
-	glow.anchor_top = 0.55
-	glow.anchor_right = 1.0
-	glow.anchor_bottom = 1.0
-	add_child(glow)
-
-	var center := UiStyle.centered()
-	add_child(center)
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override(&"margin_left", 96)
+	margin.add_theme_constant_override(&"margin_top", 72)
+	margin.add_theme_constant_override(&"margin_bottom", 56)
+	add_child(margin)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override(&"separation", 18)
-	center.add_child(column)
+	column.add_theme_constant_override(&"separation", 14)
+	column.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	margin.add_child(column)
 
-	var title := UiStyle.label("DHRUV'S SWORD GAME", 72, UiStyle.TEXT)
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(title)
-	var subtitle := UiStyle.label("Read the blade. Parry. Strike back.", 22, UiStyle.ACCENT)
-	subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	column.add_child(subtitle)
-	column.add_child(Control.new())
+	column.add_child(UiStyle.title(UiStyle.game_title().to_upper(), 92))
+	column.add_child(UiStyle.divider(520))
+	column.add_child(UiStyle.label(TAGLINE, 24, UiStyle.ACCENT))
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 28
+	column.add_child(gap)
 
 	_menu = _build_menu()
 	column.add_child(_menu)
@@ -106,39 +104,70 @@ func _build() -> void:
 	_prompt = _build_prompt()
 	column.add_child(_prompt)
 
-	var version := UiStyle.label(VERSION_TEXT, 14, UiStyle.MUTED)
-	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 16)
+	var version := UiStyle.label(VERSION_TEXT, 15, UiStyle.MUTED)
+	version.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT, Control.PRESET_MODE_MINSIZE, 20)
 	add_child(version)
+
+
+## Darkens the left side of the screen so a menu reads over the scene.
+static func shade() -> TextureRect:
+	var gradient := Gradient.new()
+	gradient.offsets = PackedFloat32Array([0.0, 0.32, 0.62])
+	gradient.colors = PackedColorArray([Color(0.02, 0.015, 0.01, 0.92), Color(0.02, 0.015, 0.01, 0.75), Color(0.02, 0.015, 0.01, 0.0)])
+	var texture := GradientTexture2D.new()
+	texture.gradient = gradient
+	texture.width = 512
+	texture.height = 4
+	var shade := TextureRect.new()
+	shade.texture = texture
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	shade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return shade
 
 
 func _build_menu() -> Control:
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override(&"separation", 12)
-	box.alignment = BoxContainer.ALIGNMENT_CENTER
+	box.add_theme_constant_override(&"separation", 10)
 
-	_first_button = UiStyle.button("Play online with a friend", Router.go_to_online_lobby)
+	var hint := UiStyle.label("", 19, UiStyle.MUTED)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.custom_minimum_size = Vector2(460, 56)
 
-	for button: Button in [
-		_first_button,
-		UiStyle.button("Local duel (split screen)", Router.start_local_duel),
-		UiStyle.button("Training arena", Router.start_training),
-		UiStyle.button("Settings", _open_settings),
-		UiStyle.button("Quit", Router.quit_game),
-	]:
-		button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		button.custom_minimum_size.x = 420
+	_first_button = UiStyle.button("Play online", Router.go_to_online_lobby)
+	var items := [
+		[_first_button, "Duel a friend on another network, with a room code or an IP address."],
+		[UiStyle.button("Local duel", Router.start_local_duel), "Two players on one screen: keyboard and mouse against a controller."],
+		[UiStyle.button("Training arena", Router.start_training), "Learn to block, parry and chain combos against a practice dummy."],
+		[UiStyle.button("Settings", _open_settings), "Volume, music, mouse sensitivity and fullscreen."],
+		[UiStyle.button("Quit", Router.quit_game), "Lay down your sword for today."],
+	]
+	for item: Array in items:
+		var button: Button = item[0]
+		var text: String = item[1]
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		button.custom_minimum_size = Vector2(400, 54)
+		button.add_theme_font_size_override(&"font_size", 24)
+		button.focus_entered.connect(func() -> void: hint.text = text)
+		button.mouse_entered.connect(func() -> void: button.grab_focus())
 		box.add_child(button)
+	var gap := Control.new()
+	gap.custom_minimum_size.y = 6
+	box.add_child(gap)
+	box.add_child(hint)
 	return box
 
 
 func _build_settings() -> Control:
 	var panel := UiStyle.panel()
 	panel.visible = false
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 12)
 	panel.add_child(box)
-	box.add_child(UiStyle.label("Settings", 32))
+	box.add_child(UiStyle.heading("Settings", 32))
 
 	box.add_child(UiStyle.label("Volume", 18, UiStyle.MUTED))
 	var volume := HSlider.new()
@@ -153,6 +182,17 @@ func _build_settings() -> Control:
 		Settings.apply()
 		Settings.save())
 	box.add_child(volume)
+
+	box.add_child(UiStyle.label("Music", 18, UiStyle.MUTED))
+	var music := HSlider.new()
+	music.min_value = 0.0
+	music.max_value = 1.0
+	music.step = 0.05
+	music.value = Settings.music_volume
+	music.value_changed.connect(func(value: float) -> void:
+		Settings.music_volume = value
+		Settings.save())
+	box.add_child(music)
 
 	box.add_child(UiStyle.label("Mouse flick needed to change guard (smaller = more sensitive)", 18, UiStyle.MUTED))
 	var flick := HSlider.new()
@@ -184,11 +224,11 @@ func _build_settings() -> Control:
 func _build_prompt() -> Control:
 	var panel := UiStyle.panel(UiStyle.PANEL, 28)
 	panel.visible = false
-	panel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 16)
 	panel.add_child(box)
-	box.add_child(UiStyle.label("Try the training arena?", 30, UiStyle.ACCENT))
+	box.add_child(UiStyle.heading("Try the training arena?", 30))
 	_prompt_label = UiStyle.label("", 20)
 	_prompt_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_prompt_label.custom_minimum_size.x = 560

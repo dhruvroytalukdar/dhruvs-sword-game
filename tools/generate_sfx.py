@@ -65,6 +65,17 @@ def lowpass(signal, cutoff):
     return out
 
 
+def highpass(signal, cutoff):
+    """Simple one-pole high-pass filter (the signal minus its low end)."""
+    return signal - lowpass(signal, cutoff)
+
+
+def delayed(signal, seconds):
+    """Starts `signal` later, keeping its length."""
+    n = int(RATE * seconds)
+    return np.concatenate([np.zeros(n), signal[: len(signal) - n]])
+
+
 def metal(seconds, base, ratios, decays, amps):
     """Inharmonic ringing partials, like struck steel."""
     t = timeline(seconds)
@@ -132,6 +143,33 @@ def clang(seconds, base, decay_scale, brightness):
     return ring + 0.8 * click
 
 
+def flesh_hit(seconds, weight):
+    """A blade striking a body: a short cut, a wet slap, a deep thud and a
+    squelchy tail. No ringing metal, so it can't be mistaken for a block.
+    `weight` 0..1 goes from a quick cut to a heavy, crunching blow."""
+    t = timeline(seconds)
+    # The cut: a bright hiss that drops in pitch as the blade goes in.
+    cut_centre = 2200 + (5500 - 1500 * weight) * np.exp(-t * 60.0)
+    cut = bandpass(noise(seconds), cut_centre, 1.4) * envelope(seconds, 0.001, 55 - 20 * weight)
+    # The slap of the impact on skin and cloth.
+    slap = bandpass(noise(seconds), 650 - 150 * weight, 0.8) * envelope(seconds, 0.0008, 45 - 15 * weight)
+    # The body taking the blow.
+    body = thump(seconds, 170 - 40 * weight, 70 - 30 * weight, 18 - 9 * weight)
+    # The wet tail: a resonant "vowel" sweeping down, with a lumpy texture.
+    vowel = 300 + (1150 - 150 * weight) * np.exp(-t * 18.0)
+    lumps = 0.5 + np.abs(lowpass(noise(seconds), 45)) * 6.0
+    squelch = bandpass(noise(seconds), vowel, 4.5) * lumps
+    squelch = delayed(squelch * envelope(seconds, 0.006, 14 - 6 * weight), 0.008)
+    out = 0.5 * cut + 1.3 * slap + 0.75 * body + (1.0 + 0.3 * weight) * squelch
+    # Heavy blows crunch: a few bone-like cracks in the first moment.
+    for _ in range(int(weight * 9)):
+        at = rng.uniform(0.0, 0.05)
+        crack = bandpass(noise(0.02), rng.uniform(1400, 3200), 2.0) * envelope(0.02, 0.0005, 260)
+        start = int(RATE * at)
+        out[start:start + len(crack)] += 0.5 * weight * crack[: len(out) - start]
+    return np.tanh(out * (1.4 + 1.2 * weight))
+
+
 def make_all():
     # Sword swings.
     save("whoosh", whoosh(0.28, 500, 2200, 2.0), 0.6)
@@ -146,16 +184,9 @@ def make_all():
     parry += 0.25 * bandpass(noise(1.1), 7000, 2.0) * envelope(1.1, 0.002, 6)
     save("parry", parry, 0.95)
 
-    # Hits on armour and body.
-    t = 0.28
-    hit = thump(t, 170, 60, 22) + 0.6 * lowpass(noise(t), 1500) * envelope(t, 0.001, 30)
-    hit += 0.25 * clang(t, 900, 2.0, 0.5)
-    save("hit_light", hit, 0.85)
-    t = 0.5
-    heavy = thump(t, 140, 45, 12) + 0.8 * lowpass(noise(t), 1100) * envelope(t, 0.001, 18)
-    heavy += 0.3 * clang(t, 640, 1.6, 0.6)
-    heavy = np.tanh(heavy * 2.2)
-    save("hit_heavy", heavy, 0.95)
+    # Blades hitting the body: fleshy, never metallic like a block.
+    save("hit_light", flesh_hit(0.32, 0.0), 0.9)
+    save("hit_heavy", flesh_hit(0.55, 1.0), 0.95)
 
     # Grabs and throws.
     grab = thump(0.3, 120, 70, 20) + 0.7 * lowpass(noise(0.3), 2500) * envelope(0.3, 0.005, 20)

@@ -9,6 +9,13 @@ const DUEL := "res://src/match/duel.tscn"
 var match_config: MatchConfig
 
 
+func _ready() -> void:
+	# Every screen's fonts, buttons and fields (see UiStyle). Merged into the
+	# engine's default theme so it also reaches UI on canvas layers (HUD,
+	# pause menu, results), which a window's theme does not.
+	ThemeDB.get_default_theme().merge_with(UiStyle.make_theme())
+
+
 func go_to_main_menu() -> void:
 	_leave_match()
 	get_tree().change_scene_to_file(MAIN_MENU)

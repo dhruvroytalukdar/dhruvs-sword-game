@@ -31,7 +31,7 @@ func show_results(winner: int, stats: Array[MatchStats], fighters: Array[Fighter
 		child.queue_free()
 
 	var heading := "%s win!" % names[winner] if names[winner] == "You" else "%s wins!" % names[winner]
-	var title := UiStyle.label(heading, 48, UiStyle.ACCENT)
+	var title := UiStyle.title(heading, 56, UiStyle.ACCENT_BRIGHT)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_content.add_child(title)
 
@@ -41,7 +41,7 @@ func show_results(winner: int, stats: Array[MatchStats], fighters: Array[Fighter
 	_content.add_child(columns)
 	for i in stats.size():
 		var column := VBoxContainer.new()
-		column.add_child(UiStyle.label("%s · %s" % [names[i], fighters[i].profile.display_name], 22))
+		column.add_child(UiStyle.heading("%s · %s" % [names[i], fighters[i].profile.display_name], 22, UiStyle.TEXT))
 		column.add_child(UiStyle.table(stats[i].rows()))
 		columns.add_child(column)
 

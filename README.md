@@ -1,4 +1,4 @@
-# Dhruv's Sword Game
+# Bladebound
 
 A 3D one-versus-one sword duel built with [Godot 4](https://godotengine.org).
 Read your opponent's attack direction, block or parry it, and punish with
@@ -6,9 +6,10 @@ combos. The plan has four steps:
 
 1. **Offline combat prototype**: full combat on one PC, split screen for two
    players, a training arena, animated fighters.
-2. **Online play** (this version): you and a friend on different networks,
-   with rollback netcode and a connection panel.
-3. Content: three distinct fighters and two dressed arenas.
+2. **Online play**: you and a friend on different networks, with rollback
+   netcode and a connection panel.
+3. **Content** (in progress): three distinct muscular fighters (Gladiator,
+   Barbarian, Ranger) and two dressed arenas.
 4. Menus, lobby, settings and a Windows release build.
 
 ## Running it
@@ -28,7 +29,7 @@ To make the shareable `.exe` (needs the Godot 4.8 export templates: in the
 editor, Editor > Manage Export Templates > Download):
 
 ```
-godot --headless --path . --export-release "Windows Desktop" build/windows/DhruvsSwordGame.exe
+godot --headless --path . --export-release "Windows Desktop" build/windows/Bladebound.exe
 ```
 
 The game is packed into that one file. To share it, zip the `.exe` (Windows
@@ -36,8 +37,8 @@ may warn that it is unsigned: More info > Run anyway).
 
 ## Playing online
 
-Both players need the same version of the game. Pick **Play online with a
-friend** in the main menu.
+Both players need the same version of the game. Pick **Play online** in the
+main menu.
 
 - **Room code (easiest):** one player clicks **Host a game**, presses
   **Copy** and sends the code in any chat. The other pastes it and clicks
@@ -128,7 +129,8 @@ block. All numbers live in `src/combat/move_library.gd` and
 
 ```
 src/
-  autoload/    Settings, InputHub (device tracking), Sfx, Router (scene changes)
+  autoload/    Settings, InputHub (device tracking), Sfx, Music, Router
+               (scene changes)
   combat/      Rules: enums, moves, combos, tuning, hit resolution
   fighter/     Fighter simulation (fighter.gd), profiles, and its looks:
                model (fighter_model.gd), animation (fighter_animator.gd,
@@ -145,6 +147,8 @@ src/
 addons/        netfox.noray and netfox.internals (room codes via noray)
 data/fighters/ Fighter profiles (Gladiator, Barbarian, Ranger, Training Dummy)
 assets/audio/  Generated sound effects
+assets/music/  Background music (CC0, from OpenGameArt)
+assets/fonts/  Cinzel, Cinzel Decorative and Alegreya (OFL)
 assets/characters/quaternius/  Muscular body, outfits and hair (CC0)
 assets/animations/  fighter_animations.res (the clips the game plays) and
                source/ (the animation libraries they are taken from)
@@ -173,6 +177,10 @@ tools/         generate_sfx.py (re-creates the sounds),
   the exact tick the hit is resolved. Swings from the right are the left
   swings played backwards. Clips are mixed in three layers: walking legs,
   guard arms, and whole-body actions.
+- **Menus are built in code** with `UiStyle` (colours, fonts, the theme the
+  router sets on the window). The game's name comes from the project setting
+  `application/config/name`; the title screen and window use it.
+  `MenuBackdrop` is the 3D scene behind the main menu and lobby.
 - **Each player's camera draws fighters differently** using render layers
   (`ViewLayers`): your own see-through copy, the opponent's outlined copy.
 - **Input sources** turn a device into intents. Online, the local player's
@@ -209,6 +217,11 @@ agree (add `--fake-lag=60 --fake-jitter=15 --fake-loss=5` for a bad network).
 
 ## Credits
 
+Fonts: [Cinzel and Cinzel Decorative](https://github.com/NDISCOVER/Cinzel) by
+Natanael Gama and [Alegreya](https://github.com/huertatipografica/Alegreya)
+by Huerta Tipografica, SIL Open Font License 1.1. See
+`assets/fonts/LICENSE.txt`.
+
 Fighters: [Universal Base Characters](https://quaternius.itch.io/universal-base-characters)
 and [Modular Character Outfits - Fantasy](https://quaternius.itch.io/modular-character-outfits-fantasy)
 by Quaternius, CC0. See `assets/characters/quaternius/LICENSE.txt`.
@@ -226,6 +239,13 @@ Room codes: [netfox.noray](https://github.com/foxssake/netfox) (v1.49.12,
 MIT licence, see `addons/netfox.noray/LICENSE`) and the free public
 [noray](https://github.com/foxssake/noray) servers run by Fox's Sake Studio
 and tomfol.io.
+
+## Music
+
+Menus and training: "Dark Castle - Part I" by umplix. Duels: "Epic March
+Loop" by Eldritch Grim and "Medieval: Battle" by RandomMind. All CC0 from
+[OpenGameArt](https://opengameart.org); see `assets/music/LICENSE.txt`. The
+`Music` autoload cross-fades between them.
 
 ## Sounds
 
