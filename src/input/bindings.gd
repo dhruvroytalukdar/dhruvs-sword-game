@@ -114,7 +114,7 @@ static func pad_strength(action: StringName, device: int) -> float:
 		if ev is InputEventJoypadButton and Input.is_joy_button_pressed(device, ev.button_index):
 			strength = 1.0
 		elif ev is InputEventJoypadMotion:
-			strength = maxf(strength, Input.get_joy_axis(device, ev.axis) * signf(ev.axis_value))
+			strength = maxf(strength, InputHub.pad_axis(device, ev.axis) * signf(ev.axis_value))
 	return strength
 
 

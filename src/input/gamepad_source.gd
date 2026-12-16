@@ -2,7 +2,10 @@ class_name GamepadSource
 extends InputSource
 ## One specific gamepad. Guard direction comes from the right stick or D-pad.
 
-const STICK_DEADZONE := 0.2
+## Stick tilt that counts as centred, so a worn stick that doesn't spring
+## all the way back doesn't creep the fighter. Beyond it, movement is
+## rescaled to start from zero.
+const STICK_DEADZONE := 0.25
 const GUARD_STICK_THRESHOLD := 0.6
 
 var device := 0
@@ -16,7 +19,10 @@ func _read(intent: FighterIntent) -> void:
 	var move := Vector2(
 		Bindings.pad_strength(&"move_right", device) - Bindings.pad_strength(&"move_left", device),
 		Bindings.pad_strength(&"move_forward", device) - Bindings.pad_strength(&"move_back", device))
-	intent.move = move if move.length() > STICK_DEADZONE else Vector2.ZERO
+	intent.move = Vector2.ZERO
+	var tilt := move.length()
+	if tilt > STICK_DEADZONE:
+		intent.move = move / tilt * inverse_lerp(STICK_DEADZONE, 1.0, minf(tilt, 1.0))
 	intent.guard_held = Bindings.pad_pressed(&"guard", device)
 
 	intent.light = _pressed(&"light")
@@ -27,8 +33,8 @@ func _read(intent: FighterIntent) -> void:
 	intent.feint = _pressed(&"feint")
 
 	var stick := Vector2(
-		Input.get_joy_axis(device, JOY_AXIS_RIGHT_X),
-		Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y))
+		InputHub.pad_axis(device, JOY_AXIS_RIGHT_X),
+		InputHub.pad_axis(device, JOY_AXIS_RIGHT_Y))
 	intent.guard_dir = Combat.dir_from_vector(stick, GUARD_STICK_THRESHOLD)
 	if _pressed(&"guard_left"):
 		intent.guard_dir = Combat.Dir.LEFT

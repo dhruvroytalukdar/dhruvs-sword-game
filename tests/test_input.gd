@@ -74,6 +74,12 @@ func test_gamepad_matches_controls_card() -> void:
 		[_pad_button(JOY_BUTTON_DPAD_LEFT), "guard_dir", Combat.Dir.LEFT, "D-pad left guards left"],
 		[_pad_button(JOY_BUTTON_DPAD_UP), "guard_dir", Combat.Dir.TOP, "D-pad up guards top"],
 	]
+	# A real stick reports small values on the way out; start from centre so
+	# no axis looks stuck.
+	for axis in [JOY_AXIS_LEFT_X, JOY_AXIS_LEFT_Y, JOY_AXIS_RIGHT_X, JOY_AXIS_RIGHT_Y,
+			JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT]:
+		Input.parse_input_event(_pad_axis(axis, 0.0))
+	Input.flush_buffered_events()
 	for case: Array in cases:
 		var source := GamepadSource.new(0)
 		var event: InputEvent = case[0]
@@ -118,9 +124,50 @@ static func _pad_button(button: JoyButton) -> InputEventJoypadButton:
 	return ev
 
 
-static func _pad_axis(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
+static func _pad_axis(axis: JoyAxis, value: float, device := 0) -> InputEventJoypadMotion:
 	var ev := InputEventJoypadMotion.new()
-	ev.device = 0
+	ev.device = device
 	ev.axis = axis
 	ev.axis_value = value
 	return ev
+
+
+## A device whose axis is pinned away from centre (a phantom "controller")
+## must not walk the fighter, until that axis actually moves.
+func test_stuck_axis_is_ignored_until_it_moves() -> void:
+	var device := 3
+	Input.parse_input_event(_pad_axis(JOY_AXIS_LEFT_Y, 1.0, device))
+	Input.parse_input_event(_pad_axis(JOY_AXIS_TRIGGER_LEFT, 1.0, device))
+	Input.flush_buffered_events()
+	var source := GamepadSource.new(device)
+	source.sample()
+	var intent := source.take_intent()
+	check_eq(intent.move, Vector2.ZERO, "pinned stick does not walk")
+	check(not intent.guard_held, "pinned trigger does not guard")
+	check(InputHub.is_axis_stuck(device, JOY_AXIS_LEFT_Y), "reported as stuck")
+	# Once it really moves, it works.
+	Input.parse_input_event(_pad_axis(JOY_AXIS_LEFT_Y, 0.0, device))
+	Input.parse_input_event(_pad_axis(JOY_AXIS_LEFT_Y, -1.0, device))
+	Input.flush_buffered_events()
+	source.sample()
+	check_eq(source.take_intent().move, Vector2(0, 1), "stick works after moving")
+	Input.parse_input_event(_pad_axis(JOY_AXIS_LEFT_Y, 0.0, device))
+	Input.parse_input_event(_pad_axis(JOY_AXIS_TRIGGER_LEFT, 0.0, device))
+	Input.flush_buffered_events()
+
+
+func test_small_stick_drift_does_not_walk() -> void:
+	var device := 4
+	for value in [0.1, 0.24]:
+		Input.parse_input_event(_pad_axis(JOY_AXIS_LEFT_Y, value, device))
+		Input.flush_buffered_events()
+		var source := GamepadSource.new(device)
+		source.sample()
+		check_eq(source.take_intent().move, Vector2.ZERO, "drift %.2f ignored" % value)
+	Input.parse_input_event(_pad_axis(JOY_AXIS_LEFT_Y, 0.625, device))
+	Input.flush_buffered_events()
+	var pushed := GamepadSource.new(device)
+	pushed.sample()
+	check(is_equal_approx(pushed.take_intent().move.y, -0.5), "half push past the deadzone is half speed")
+	Input.parse_input_event(_pad_axis(JOY_AXIS_LEFT_Y, 0.0, device))
+	Input.flush_buffered_events()

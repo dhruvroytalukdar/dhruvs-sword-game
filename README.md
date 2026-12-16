@@ -100,6 +100,15 @@ is always the bottom face button. The in-game controls list names the
 buttons for the controller that is plugged in (Xbox, PlayStation or
 Nintendo labels), see `Bindings.pad_family()`.
 
+Online and in training every controller drives your fighter. Windows
+sometimes lists other devices as controllers (gaming keyboards and mice,
+wheels, virtual or duplicate pads), and one with a stick or trigger stuck
+away from centre would walk your fighter on its own, so an axis whose first
+reading is far from centre is ignored until it moves (`InputHub.pad_axis()`).
+Settings shows every controller the game sees, with live stick and trigger
+values. Controllers only work in the focused window, so two copies on one PC
+don't both follow the same controller.
+
 ## How combat works
 
 - Attacks come from the **left, top or right**. The attacker's stance is shown
@@ -219,6 +228,10 @@ exactly the state an offline replay of the same inputs reaches.
 `tests/net_e2e.sh` starts two copies of the game, connects them over
 localhost, lets two AI fighters duel for 20 seconds and checks both copies
 agree (add `--fake-lag=60 --fake-jitter=15 --fake-loss=5` for a bad network).
+`tests/net_e2e.sh --pad=host` (or `--pad=join`, `--pad=both`) tests the
+controller online instead: simulated stick and trigger input goes through the
+real input path, next to a "phantom" controller with a stuck stick, and each
+step's movement and speed is checked.
 
 ## Credits
 

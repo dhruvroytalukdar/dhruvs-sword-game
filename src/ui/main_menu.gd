@@ -5,7 +5,7 @@ extends Control
 ## Also suggests the training arena on first launch and the first time a
 ## keyboard or controller is used (see InputHub and Settings).
 
-const VERSION_TEXT := "Prototype v0.4.1"
+const VERSION_TEXT := "Prototype v0.4.2"
 const TAGLINE := "Read the blade. Parry. Strike back."
 
 var _first_button: Button
@@ -14,6 +14,7 @@ var _settings: Control
 var _prompt: Control
 var _prompt_label: Label
 var _prompt_go: Button
+var _pad_report: Label
 
 
 func _ready() -> void:
@@ -58,6 +59,11 @@ func _close_prompt() -> void:
 	_prompt.visible = false
 	_menu.visible = true
 	_first_button.grab_focus.call_deferred()
+
+
+func _process(_delta: float) -> void:
+	if _settings.visible:
+		_pad_report.text = InputHub.pad_report()
 
 
 func _open_settings() -> void:
@@ -164,9 +170,17 @@ func _build_settings() -> Control:
 	var panel := UiStyle.panel()
 	panel.visible = false
 	panel.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	# Two columns: the settings on the left, controllers and credits on the right.
+	var columns := HBoxContainer.new()
+	columns.add_theme_constant_override(&"separation", 40)
+	panel.add_child(columns)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override(&"separation", 12)
-	panel.add_child(box)
+	columns.add_child(box)
+	var side := VBoxContainer.new()
+	side.add_theme_constant_override(&"separation", 10)
+	side.custom_minimum_size.x = 400
+	columns.add_child(side)
 	box.add_child(UiStyle.heading("Settings", 32))
 
 	box.add_child(UiStyle.label("Volume", 18, UiStyle.MUTED))
@@ -193,7 +207,6 @@ func _build_settings() -> Control:
 		Settings.music_volume = value
 		Settings.save())
 	box.add_child(music)
-	box.add_child(UiStyle.label(Music.CREDITS, 14, UiStyle.MUTED))
 
 	box.add_child(UiStyle.label("Mouse flick needed to change guard (smaller = more sensitive)", 18, UiStyle.MUTED))
 	var flick := HSlider.new()
@@ -215,6 +228,23 @@ func _build_settings() -> Control:
 		Settings.apply()
 		Settings.save())
 	box.add_child(fullscreen)
+
+	# Live readings of each controller, so a drifting stick or a device that
+	# isn't really a controller is easy to spot.
+	side.add_child(UiStyle.heading("Controllers", 24))
+	_pad_report = UiStyle.label("", 15, UiStyle.TEXT)
+	_pad_report.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pad_report.custom_minimum_size.x = 400
+	side.add_child(_pad_report)
+	var pad_hint := UiStyle.label("With the sticks and triggers let go, each value should be about 0.00.", 14, UiStyle.MUTED)
+	pad_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side.add_child(pad_hint)
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side.add_child(spacer)
+	var credits := UiStyle.label(Music.CREDITS, 14, UiStyle.MUTED)
+	credits.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	side.add_child(credits)
 
 	box.add_child(UiStyle.button("Show first-time tips again", func() -> void:
 		Settings.reset_first_time_prompts()))
